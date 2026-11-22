@@ -1,0 +1,57 @@
+{
+  "entity": {
+    "sensor": {
+      "last_confirmed": {
+        "name": "Последний ответ",
+        "state_attributes": {
+          "last_confirmed_effect": {
+            "state": {
+              "Fire": "Огонь"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "garland": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "Fire": "Огонь"
+            }
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "Подключение контроллера",
+        "data": {
+          "host": "Локальный IPv4-адрес",
+          "port": "Порт HTTP",
+          "token": "Токен API",
+          "calibration_token": "Токен калибровки"
+        }
+      },
+      "reconfigure": {
+        "title": "Изменить токен калибровки",
+        "data": {
+          "calibration_token": "Токен калибровки"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Укажите локальный IPv4-адрес.",
+      "invalid_token_format": "Введите токен из 32–128 букв латиницы, цифр, дефисов или подчёркиваний.",
+      "invalid_auth": "Контроллер отклонил токен.",
+      "cannot_connect": "API v1 не вернул совместимый ответ.",
+      "invalid_calibration_token": "Укажите отдельный токен калибровки из 32–128 букв латиницы, цифр, дефисов или подчёркиваний."
+    },
+    "abort": {
+      "already_configured": "Этот контроллер уже настроен.",
+      "reconfigure_successful": "Настройки калибровки обновлены."
+    }
+  }
+}

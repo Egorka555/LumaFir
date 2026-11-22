@@ -1,0 +1,57 @@
+{
+  "entity": {
+    "sensor": {
+      "last_confirmed": {
+        "name": "Paskutinis atsakymas",
+        "state_attributes": {
+          "last_confirmed_effect": {
+            "state": {
+              "Fire": "Ugnis"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "garland": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "Fire": "Ugnis"
+            }
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "Prijungti valdiklį",
+        "data": {
+          "host": "Vietinis IPv4 adresas",
+          "port": "HTTP prievadas",
+          "token": "API prieigos raktas",
+          "calibration_token": "Kalibravimo raktas"
+        }
+      },
+      "reconfigure": {
+        "title": "Atnaujinti kalibravimo raktą",
+        "data": {
+          "calibration_token": "Kalibravimo raktas"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Įveskite vietinį IPv4 adresą.",
+      "invalid_token_format": "Įveskite 32–128 lotyniškų raidžių, skaitmenų, brūkšnelių ar pabraukimo ženklų raktą.",
+      "invalid_auth": "Valdiklis atmetė prieigos raktą.",
+      "cannot_connect": "API v1 nepateikė suderinamo atsakymo.",
+      "invalid_calibration_token": "Naudokite atskirą 32–128 lotyniškų raidžių, skaitmenų, brūkšnelių ar pabraukimo ženklų raktą."
+    },
+    "abort": {
+      "already_configured": "Šis valdiklis jau sukonfigūruotas.",
+      "reconfigure_successful": "Kalibravimo nustatymai atnaujinti."
+    }
+  }
+}

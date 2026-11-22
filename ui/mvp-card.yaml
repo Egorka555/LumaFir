@@ -1,0 +1,14 @@
+type: vertical-stack
+cards:
+  - type: tile
+    entity: light.gyvertwink_custom_mvp
+    state_content:
+      - state
+      - effect
+    features:
+      - type: light-brightness
+  - type: tile
+    entity: sensor.gyvertwink_custom_mvp_last_confirmed
+    state_content:
+      - state
+      - last_confirmed_effect

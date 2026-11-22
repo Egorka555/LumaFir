@@ -1,0 +1,57 @@
+{
+  "entity": {
+    "sensor": {
+      "last_confirmed": {
+        "name": "Last confirmed",
+        "state_attributes": {
+          "last_confirmed_effect": {
+            "state": {
+              "Fire": "Fire"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "garland": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "Fire": "Fire"
+            }
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect controller",
+        "data": {
+          "host": "Local IPv4 address",
+          "port": "HTTP port",
+          "token": "API token",
+          "calibration_token": "Calibration token"
+        }
+      },
+      "reconfigure": {
+        "title": "Update calibration token",
+        "data": {
+          "calibration_token": "Calibration token"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a local IPv4 address.",
+      "invalid_token_format": "Use a token of 32–128 letters, digits, hyphens or underscores.",
+      "invalid_auth": "The controller rejected the token.",
+      "cannot_connect": "The v1 API did not return a compatible response.",
+      "invalid_calibration_token": "Use a separate calibration token with 32–128 letters, digits, hyphens or underscores."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured.",
+      "reconfigure_successful": "Calibration configuration updated."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "domain": "gyvertwink_custom",
+  "name": "LumaFir",
+  "codeowners": [
+    "@Egorka555"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [
+    "numpy==2.3.2"
+  ],
+  "version": "0.6.1",
+  "documentation": "https://github.com/Egorka555/LumaFir",
+  "issue_tracker": "https://github.com/Egorka555/LumaFir/issues"
+}

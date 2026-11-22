@@ -1,0 +1,21 @@
+/.venv/
+/.venv-ha/
+/GyverTwink_Custom_TZ_Codex_v1.1.md
+/references/
+/backups/
+**/.pio/
+**/__pycache__/
+.pytest_cache/
+firmware/include/local_config.h
+
+# Local profiles, credentials, and device exports
+**/secrets.yaml
+**/.storage/
+**/.env
+**/*.pem
+**/*.key
+**/*.p12
+**/*.bin
+**/*.elf
+**/*.exe
+**/firmware.bin.sha256

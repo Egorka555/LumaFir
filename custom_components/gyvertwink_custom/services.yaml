@@ -1,0 +1,94 @@
+set_playlists:
+  name: Set playlists
+  description: Replace the playlists stored on this controller.
+  target:
+    entity:
+      integration: gyvertwink_custom
+      domain: light
+  fields:
+    playlists:
+      required: true
+      selector:
+        object: {}
+
+playback:
+  name: Control playlist
+  target:
+    entity:
+      integration: gyvertwink_custom
+      domain: light
+  fields:
+    action:
+      required: true
+      selector:
+        select:
+          options:
+            - activate
+            - pause
+            - resume
+            - next
+            - previous
+    playlist:
+      description: Use slots 1–4, or 0 to return to manual control.
+      selector:
+        number:
+          min: 0
+          max: 4
+
+preview:
+  name: Try effect on the garland
+  target:
+    entity:
+      integration: gyvertwink_custom
+      domain: light
+  fields:
+    action:
+      required: true
+      selector:
+        select:
+          options:
+            - start
+            - cancel
+            - save
+    effect:
+      selector:
+        select:
+          options:
+            - solid
+            - rainbow
+            - gradient
+            - noise
+            - depth_wave
+            - twinkle
+    seconds:
+      selector:
+        number:
+          min: 1
+          max: 120
+          unit_of_measurement: s
+    settings:
+      description: Optional speed, scale, reverse and palette values for the preview.
+      selector:
+        object: {}
+
+set_schedule:
+  name: Set weekly schedule
+  target:
+    entity:
+      integration: gyvertwink_custom
+      domain: light
+  fields:
+    enabled:
+      required: true
+      selector:
+        boolean: {}
+    timezone:
+      description: POSIX time zone with optional daylight-saving rules.
+      required: true
+      selector:
+        text: {}
+    events:
+      description: List of days bit masks, minutes from midnight and power states.
+      required: true
+      selector:
+        object: {}
