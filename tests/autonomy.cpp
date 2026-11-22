@@ -65,16 +65,16 @@ int main() {
     const uint32_t start = 0xffffff00UL;
     player.reset(config, start);
     assert(player.effect(config) == Effect::Solid);
-    assert(!player.tick(config, start + 9999UL, 0));
-    assert(player.tick(config, start + 10000UL, 0));
+    assert(!player.tick(config, start + 9999U, 0));
+    assert(player.tick(config, start + 10000U, 0));
     assert(player.index() == 2 && player.effect(config) == Effect::Rainbow);
-    player.startPreview(Effect::Solid, start + 12000UL, 3000);
+    player.startPreview(Effect::Solid, start + 12000U, 3000);
     assert(player.previewing() && player.effect(config) == Effect::Solid);
-    assert(!player.tick(config, start + 14999UL, 0));
-    assert(player.tick(config, start + 15000UL, 0));
+    assert(!player.tick(config, start + 14999U, 0));
+    assert(player.tick(config, start + 15000U, 0));
     assert(!player.previewing() && player.effect(config) == Effect::Rainbow);
-    assert(!player.tick(config, start + 17999UL, 0));
-    assert(player.tick(config, start + 18000UL, 0));
+    assert(!player.tick(config, start + 17999U, 0));
+    assert(player.tick(config, start + 18000U, 0));
     assert(player.effect(config) == Effect::Solid);
 
     config.playlists[0].shuffle = true;
@@ -150,9 +150,9 @@ int main() {
     assert(!calibration.start(456, start));
     assert(!calibration.select(456, 0, 395, start));
     assert(!calibration.select(123, 395, 395, start));
-    assert(calibration.select(123, 394, 395, start + 11000UL));
-    assert(calibration.select(123, -1, 395, start + 21000UL));
-    assert(calibration.expired(start + 33000UL));
+    assert(calibration.select(123, 394, 395, start + 11000U));
+    assert(calibration.select(123, -1, 395, start + 21000U));
+    assert(calibration.expired(start + 33000U));
     calibration.finish();
     assert(!calibration.active());
     puts("PASS: calibration lease, wrap-around, LED bounds and ownership");
