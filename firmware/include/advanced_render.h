@@ -48,6 +48,13 @@ public:
             case Effect::Snowfall:
                 if (previous != effect && !snow_.reset(map.points, Count, now, options.snow.topIsLowY)) return false;
                 return snow_.draw(map.points, Count, now, options.snow, output);
+            case Effect::Spiral: {
+                auto o = options.spiral;
+                o.speed = settings.speed;
+                o.reverseDirection = settings.reverse;
+                if (previous != effect && !spiral_.reset(map.points, Count, now)) return false;
+                return spiral_.draw(map.points, Count, now, o, output);
+            }
             default:
                 return false;
         }
@@ -62,5 +69,6 @@ private:
     gt_three::Ring ring_;
     gt_three::Paint<Count> paint_;
     gt_three::Snow<Count, 24, 12> snow_;
+    gt_spiral::Renderer<Count> spiral_;
 };
 }  // namespace gyvertwink
