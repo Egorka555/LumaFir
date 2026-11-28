@@ -9,6 +9,7 @@ constexpr uint32_t effectPresetAddress = 0x308000UL;
 constexpr uint32_t effectPresetStride = 0x2000UL;
 // Leave room for all 16 effect IDs representable by the favorites mask.
 constexpr uint32_t settingsV3Address = effectPresetAddress + 16U * effectPresetStride;
+constexpr uint32_t settingsV4Address = settingsV3Address + 0x2000UL;
 static_assert(effectPresetAddress + effectCount * effectPresetStride <= settingsV3Address,
               "Preset journals overlap reserved system sectors");
 
@@ -47,7 +48,7 @@ private:
     bool available() const {
         // Supported on the verified d1_mini 4 MiB layout only.
         const bool reserved = address_ == 0x300000UL || address_ == 0x302000UL ||
-                              address_ == 0x304000UL || address_ == 0x306000UL || address_ == settingsV3Address ||
+                              address_ == 0x304000UL || address_ == 0x306000UL || address_ == settingsV3Address || address_ == settingsV4Address ||
                               (address_ >= effectPresetAddress &&
                                address_ < effectPresetAddress + effectCount * effectPresetStride &&
                                (address_ - effectPresetAddress) % effectPresetStride == 0);
