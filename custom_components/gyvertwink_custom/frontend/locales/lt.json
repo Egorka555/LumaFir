@@ -459,5 +459,13 @@
   "advanced.spiralGroup.colors": "Spalvos ir perdažymas",
   "advanced.spiralGroup.opposing": "Priešpriešinė spiralė",
   "advanced.spiralGroup.finish": "Ciklo pabaiga",
-  "advanced.spiralGroup.fireworks": "Susidūrimas ir fejerverkas"
+  "advanced.spiralGroup.fireworks": "Susidūrimas ir fejerverkas",
+  "advanced.widthSecond.name": "Antros juostos plotis",
+  "advanced.widthSecond.help": "Nepriklausomas antros spiralės plotis.",
+  "advanced.lengthSecond.name": "Antros gyvatėlės ilgis (%)",
+  "advanced.lengthSecond.help": "Nepriklausomas antros judančios spiralės ilgis.",
+  "advanced.stepMotion.name": "Šuolinis judėjimas",
+  "advanced.stepMotion.help": "LED juda žingsniais, o ne sklandžiai.",
+  "advanced.rainbow.name": "Vaivorykštės spalvos",
+  "advanced.rainbow.help": "Spirale teka vaivorykštės spalvų paletė."
 }
