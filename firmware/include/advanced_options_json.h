@@ -142,7 +142,10 @@ bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
                    visit.colors("colors", o.colors, o.colorCount) &&
                    visit.number("mode", o.mode, 0, 3) && visit.number("finish", o.finish, 0, 4) &&
                    visit.number("turns", o.turns, 1, 15) && visit.number("width", o.width, 1, 100) &&
-                   visit.number("length", o.length, 1, 100) && visit.number("count", o.count, 1, 5) &&
+                   visit.number("widthSecond", o.widthSecond, 1, 100) &&
+                   visit.number("length", o.length, 1, 100) &&
+                   visit.number("lengthSecond", o.lengthSecond, 1, 100) &&
+                   visit.number("count", o.count, 1, 5) &&
                    visit.number("speedSecond", o.speedSecond, 0, 100) &&
                    visit.number("rotationSpeed", o.rotationSpeed, 0, 100) &&
                    visit.number("holdSeconds", o.holdSeconds, 0, 30) &&
@@ -150,7 +153,10 @@ bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
                    visit.number("collision", o.collision, 0, 3) &&
                    visit.number("sparkCount", o.sparkCount, 0, 40) &&
                    visit.number("sparkDuration", o.sparkDuration, 1, 100) &&
-                   visit.flag("smooth", o.smooth) && visit.flag("trail", o.trail) &&
+                   visit.flag("smooth", o.smooth) &&
+                   visit.flag("stepMotion", o.stepMotion) &&
+                   visit.flag("rainbow", o.rainbow) &&
+                   visit.flag("trail", o.trail) &&
                    visit.flag("secondEnabled", o.secondEnabled) &&
                    visit.flag("synchronous", o.synchronous) &&
                    visit.flag("symmetric", o.symmetric) &&
