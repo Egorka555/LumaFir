@@ -8,7 +8,7 @@ export function language(value) {
 
 function dictionary(code) {
   if (!dictionaries.has(code)) {
-    const request = fetch(new URL("./locales/" + code + ".json?v=0.6.1", import.meta.url), {cache: "no-cache"})
+    const request = fetch(new URL("./locales/" + code + ".json?v=0.7.0", import.meta.url), {cache: "no-cache"})
       .then(response => {
         if (!response.ok) throw Error("Localization is unavailable");
         return response.json();
