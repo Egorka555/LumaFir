@@ -459,5 +459,13 @@
   "advanced.spiralGroup.colors": "Цвета и перекраска",
   "advanced.spiralGroup.opposing": "Встречная спираль",
   "advanced.spiralGroup.finish": "Завершение цикла",
-  "advanced.spiralGroup.fireworks": "Столкновение и салют"
+  "advanced.spiralGroup.fireworks": "Столкновение и салют",
+  "advanced.widthSecond.name": "Толщина встречной ленты",
+  "advanced.widthSecond.help": "Независимая ширина второй спирали.",
+  "advanced.lengthSecond.name": "Длина встречной змейки (%)",
+  "advanced.lengthSecond.help": "Независимая длина второй бегущей полосы.",
+  "advanced.stepMotion.name": "Движение рывками",
+  "advanced.stepMotion.help": "Переключать светодиоды ступенчато, без плавного перемещения.",
+  "advanced.rainbow.name": "Радужные цвета",
+  "advanced.rainbow.help": "Плавная радужная палитра движется по спиралям."
 }
