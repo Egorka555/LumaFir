@@ -24,6 +24,17 @@ struct FireEffectPreset {
     void apply(const AdvancedOptions& source) { options = source.fire; }
 };
 
+struct SpiralEffectPreset {
+    Preset value;
+    gt_spiral::Options options;
+    AdvancedOptions expanded() const {
+        AdvancedOptions expanded;
+        expanded.spiral = options;
+        return expanded;
+    }
+    void apply(const AdvancedOptions& source) { options = source.spiral; }
+};
+
 template<typename Slot>
 struct PresetBankFor {
     using Entry = Slot;
@@ -31,8 +42,10 @@ struct PresetBankFor {
 };
 using EffectPresetBank = PresetBankFor<EffectPreset>;
 using FirePresetBank = PresetBankFor<FireEffectPreset>;
+using SpiralPresetBank = PresetBankFor<SpiralEffectPreset>;
 static_assert(sizeof(JournalRecord<EffectPresetBank>) == 996, "Existing preset banks must retain their layout");
 static_assert(sizeof(JournalRecord<FirePresetBank>) <= 4096, "Fire preset bank exceeds Flash sector");
+static_assert(sizeof(JournalRecord<SpiralPresetBank>) <= 4096, "Spiral preset bank exceeds Flash sector");
 
 inline void importLegacyPresets(const Preferences& config, Effect effect, EffectPresetBank& bank) {
     uint8_t destination = 0;
@@ -46,6 +59,7 @@ inline void importLegacyPresets(const Preferences& config, Effect effect, Effect
 
 // Fire has no slots in the old shared library.
 inline void importLegacyPresets(const Preferences&, Effect, FirePresetBank&) {}
+inline void importLegacyPresets(const Preferences&, Effect, SpiralPresetBank&) {}
 
 inline uint8_t paletteMask(const Preferences& config) {
     uint8_t mask = 0;
