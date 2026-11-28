@@ -17,7 +17,9 @@ struct Options {
     uint8_t finish = 4;           // 0=stop/restart,1=rotate/restart,2=unwind,3=forever,4=repaint
     uint8_t turns = 5;            // 1..15
     uint8_t width = 35;           // 1..100 percent of half-circle
+    uint8_t widthSecond = 35;     // independent opposite ribbon width
     uint8_t length = 25;          // 1..100 percent tree height
+    uint8_t lengthSecond = 25;    // independent opposite moving segment
     uint8_t count = 1;            // 1..5 parallel turns
     uint8_t speed = 50;           // inherited from EffectSettings
     uint8_t speedSecond = 50;
@@ -28,7 +30,9 @@ struct Options {
     uint8_t sparkCount = 12;      // 0..40
     uint8_t sparkDuration = 50;   // 1..100
     bool smooth = true;
-    bool trail = true;
+    bool stepMotion = false;      // discrete or smoothly interpolated movement
+    bool rainbow = false;         // continuous palette gradient on moving ribbons
+    bool trail = false;
     bool secondEnabled = true;
     bool synchronous = true;
     bool symmetric = true;
@@ -108,8 +112,12 @@ public:
         const uint32_t cycle=opt.finish==3?0U:elapsed/loopTime;
         const uint32_t local=opt.finish==3?elapsed:elapsed%loopTime;
         const uint32_t advance=local<runTime?local:runTime;
-        const uint8_t progressA=uint8_t((uint64_t(advance)*255U/travel)>255U?255U:uint64_t(advance)*255U/travel);
-        const uint8_t progressB=uint8_t((uint64_t(advance)*255U/travelB)>255U?255U:uint64_t(advance)*255U/travelB);
+        uint8_t progressA=uint8_t((uint64_t(advance)*255U/travel)>255U?255U:uint64_t(advance)*255U/travel);
+        uint8_t progressB=uint8_t((uint64_t(advance)*255U/travelB)>255U?255U:uint64_t(advance)*255U/travelB);
+        if(opt.stepMotion){
+            progressA=uint8_t(progressA/5U*5U);
+            progressB=uint8_t(progressB/5U*5U);
+        }
         const bool unwinding=opt.finish==2 && local>=runTime+hold;
         const uint8_t reverseProgress=unwinding?uint8_t(255U-uint64_t(local-runTime-hold)*255U/runTime):255U;
         // Keep repaint boundaries spatially stable until the next wave reaches an LED.
@@ -119,7 +127,8 @@ public:
         else if(opt.finish!=0 && (local>=runTime || opt.mode==1))
             rotTime=local>=runTime?local-runTime:local;
         const uint16_t shift=uint16_t(uint64_t(rotTime)*65536UL/duration(opt.rotationSpeed));
-        const uint16_t rotation=opt.reverseRotation?uint16_t(0U-shift):shift;
+        const uint16_t position=opt.stepMotion?uint16_t(shift&0xfe00U):shift;
+        const uint16_t rotation=opt.reverseRotation?uint16_t(0U-position):position;
         const uint8_t turns=opt.turns?opt.turns:1;
         const uint8_t count=opt.count?opt.count:1;
         const uint16_t width=uint16_t(350U+uint32_t(opt.width)*165U);
@@ -163,7 +172,16 @@ public:
             }
             const bool secondActive=opt.mode!=0 && opt.secondEnabled;
             const bool nearFirst=!secondActive || d1<=d2;
-            const uint8_t light=opacity(nearFirst?d1:d2,width,opt.smooth);
+            const uint16_t usedWidth=nearFirst?width:uint16_t(350U+uint32_t(opt.widthSecond)*165U);
+            const uint8_t light=opacity(nearFirst?d1:d2,usedWidth,opt.smooth);
+            const uint8_t rainbowPhase=uint8_t(uint32_t(h)+elapsed/45U);
+            const uint8_t shade=uint8_t((rainbowPhase&31U)*8U);
+            const Rgb rainbowA=gt_three::mix(autoColor(rainbowPhase>>5),
+                autoColor(uint8_t((rainbowPhase>>5)+1U)),shade);
+            const Rgb rainbowB=gt_three::mix(autoColor(uint8_t((rainbowPhase>>5)+4U)),
+                autoColor(uint8_t((rainbowPhase>>5)+5U)),shade);
+            const Rgb primary=opt.rainbow&&opt.mode!=3?rainbowA:first;
+            const Rgb opposite=opt.rainbow&&opt.mode!=3?rainbowB:second;
             Rgb color=opt.background;
             if(opt.mode==3){
                 const bool paintedA=opt.reverseDirection?h>=uint8_t(255U-progressA):h<=progressA;
@@ -174,16 +192,21 @@ public:
                 if(unwinding&&!painted)color=opt.background;
                 // On repaint, the old complete pattern remains until its LED is replaced.
             } else if(opt.mode==1){
-                color=light?(nearFirst?fade(first,light):fade(second,light)):opt.background;
+                color=light?(nearFirst?fade(primary,light):fade(opposite,light)):opt.background;
             } else {
-                const uint16_t axial=uint16_t(opt.length)*255U/100U;
+                const uint16_t axial=uint16_t(nearFirst?opt.length:opt.lengthSecond)*255U/100U;
                 const uint8_t front=nearFirst?cappedHeadA:cappedHeadB;
                 const uint16_t distH=h>front?h-front:front-h;
                 const bool active=distH<=axial && (nearFirst||opt.secondEnabled);
                 if(active&&light){
                     uint8_t amount=light;
                     if(opt.smooth&&axial)amount=uint8_t(uint16_t(light)*(axial-distH)/axial);
-                    color=fade(nearFirst?first:second,amount);
+                    color=fade(nearFirst?primary:opposite,amount);
+                } else if(opt.trail && light) {
+                    const bool behind=nearFirst
+                      ? (opt.reverseDirection?h>=cappedHeadA:h<=cappedHeadA)
+                      : (opt.reverseDirection?h<=cappedHeadB:h>=cappedHeadB);
+                    if(behind)color=fade(nearFirst?primary:opposite,uint8_t(light/4U));
                 }
             }
             if(explosion){
