@@ -1,12 +1,12 @@
-import "./card.mjs?v=0.6.1";
-import "./effect-catalog.mjs?v=0.6.1";
-import { helpStyles, language, localize, problem, translator } from "./i18n.mjs?v=0.6.1";
-import { Playlists } from "./playlists.mjs?v=0.6.1";
+import "./card.mjs?v=0.7.0";
+import "./effect-catalog.mjs?v=0.7.0";
+import { helpStyles, language, localize, problem, translator } from "./i18n.mjs?v=0.7.0";
+import { Playlists } from "./playlists.mjs?v=0.7.0";
 import { linkRange, rangeFocused, rangeStyles, syncRange } from "./range.mjs";
 
 const domain = "gyvertwink_custom";
-const logo = new URL("./brand/lumafir-128.png?v=0.6.1", import.meta.url).href;
-const favicon = new URL("./brand/favicon-32.png?v=0.6.1", import.meta.url).href;
+const logo = new URL("./brand/lumafir-128.png?v=0.7.0", import.meta.url).href;
+const favicon = new URL("./brand/favicon-32.png?v=0.7.0", import.meta.url).href;
 const tabs = ["control", "effects", "playlists", "palettes", "calibration", "device"];
 const playback = ["previous", "pause", "resume", "next"];
 const button = (id, key) => `<button id="${id}" type="button" data-text="${key}.name" data-help="${key}"></button>`;
