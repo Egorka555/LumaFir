@@ -89,6 +89,7 @@ gyvertwink::FlashSlots mapFlash(0x304000UL);
 gyvertwink::FlashSlots legacyFlash(0);
 gyvertwink::FlashSlots flash044(0);
 gyvertwink::FlashSlots flash052(0);
+gyvertwink::FlashSlots flashV3(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
 #endif
