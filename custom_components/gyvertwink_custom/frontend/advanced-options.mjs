@@ -1,4 +1,4 @@
-import { help, localizedError } from "./i18n.mjs?v=0.6.1";
+import { help, localizedError } from "./i18n.mjs?v=0.7.0";
 import { linkRange } from "./range.mjs";
 
 const layouts = {
