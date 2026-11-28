@@ -112,8 +112,12 @@ public:
         const uint8_t progressB=uint8_t((uint64_t(advance)*255U/travelB)>255U?255U:uint64_t(advance)*255U/travelB);
         const bool unwinding=opt.finish==2 && local>=runTime+hold;
         const uint8_t reverseProgress=unwinding?uint8_t(255U-uint64_t(local-runTime-hold)*255U/runTime):255U;
-        const bool rotate=opt.finish!=0 && (opt.finish==3 || local>=runTime || opt.mode==1);
-        const uint32_t rotTime=rotate ? (opt.finish==3?elapsed:local>=runTime?local-runTime:local) : 0U;
+        // Keep repaint boundaries spatially stable until the next wave reaches an LED.
+        uint32_t rotTime=0;
+        if(opt.finish==4) rotTime=cycle*hold+(local>=runTime?local-runTime:0U);
+        else if(opt.finish==3) rotTime=local>=runTime?local-runTime:0U;
+        else if(opt.finish!=0 && (local>=runTime || opt.mode==1))
+            rotTime=local>=runTime?local-runTime:local;
         const uint16_t shift=uint16_t(uint64_t(rotTime)*65536UL/duration(opt.rotationSpeed));
         const uint16_t rotation=opt.reverseRotation?uint16_t(0U-shift):shift;
         const uint8_t turns=opt.turns?opt.turns:1;
@@ -136,10 +140,16 @@ public:
         const bool collide=opt.mode==2 && opt.secondEnabled && action!=0;
         const uint8_t headA=opt.reverseDirection?uint8_t(255U-progressA):progressA;
         const uint8_t headB=opt.reverseDirection?progressB:uint8_t(255U-progressB);
-        const uint8_t cappedHeadA=collide&&action==1?(opt.reverseDirection?(headA<128?128:headA):(headA>127?127:headA)):headA;
-        const uint8_t cappedHeadB=collide&&action==1?(opt.reverseDirection?(headB>127?127:headB):(headB<128?128:headB)):headB;
-        const bool explosion=collide&&action==2 && (progressA>=122 && progressA<=165);
-        const uint16_t burstProgress=progressA>122?uint16_t(progressA-122)*500U:0U;
+        const bool bounce=collide && action==1;
+        const uint8_t cappedHeadA=bounce && progressA>127 ?
+            (opt.reverseDirection?uint8_t(progressA):uint8_t(255U-progressA)) : headA;
+        const uint8_t cappedHeadB=bounce && progressB>127 ?
+            (opt.reverseDirection?uint8_t(255U-progressB):uint8_t(progressB)) : headB;
+        const uint32_t contact=travel/2U;
+        const uint32_t boomLength=100U+uint32_t(opt.sparkDuration)*35U;
+        const uint32_t sinceContact=local>contact?local-contact:0U;
+        const bool explosion=collide && action==2 && local>=contact && sinceContact<boomLength;
+        const uint16_t burstProgress=uint16_t(uint64_t(sinceContact)*12000UL/boomLength);
         for(uint16_t i=0;i<Count;i++){
             const uint8_t h=opt.topIsLowY?heights_[i]:uint8_t(255U-heights_[i]);
             const uint16_t base=uint16_t(angles_[i]-uint32_t(h)*turns*65536UL/255UL-rotation);
@@ -151,7 +161,8 @@ public:
                 if(a<d1)d1=a;
                 if(b<d2)d2=b;
             }
-            const bool nearFirst=!opt.secondEnabled || d1<=d2;
+            const bool secondActive=opt.mode!=0 && opt.secondEnabled;
+            const bool nearFirst=!secondActive || d1<=d2;
             const uint8_t light=opacity(nearFirst?d1:d2,width,opt.smooth);
             Rgb color=opt.background;
             if(opt.mode==3){
@@ -180,7 +191,7 @@ public:
                 const uint16_t radial=uint16_t((h>127?h-127:127-h))*110U+(distance(angles_[i],0)/18U);
                 if(radial>=burstProgress && radial<burstProgress+3500U &&
                    (hash&255U)<uint32_t(opt.sparkCount)*6U){
-                    const uint8_t intensity=uint8_t((255U-uint32_t(progressA-122)*5U));
+                    const uint8_t intensity=uint8_t(255U-uint64_t(sinceContact)*230UL/boomLength);
                     color=fade(autoColor(uint8_t(hash>>16)),intensity);
                 }
             }
