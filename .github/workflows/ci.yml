@@ -17,11 +17,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install platformio==6.1.18
       - run: pio run -d firmware -e esp8266_stock_timing
-      - name: Publish ESP8266 firmware for controlled OTA installation
+      - name: Publish ESP8266 example build for verification
         uses: actions/upload-artifact@v4
         with:
-          name: lumafir-esp8266-spiral-firmware
-          path: firmware/.pio/build/esp8266_stock_timing/firmware.bin
+          name: lumafir-esp8266-example-build
+          path: |
+            firmware/.pio/build/esp8266_stock_timing/firmware.bin
+            firmware/.pio/build/esp8266_stock_timing/firmware.bin.sha256
           if-no-files-found: error
           retention-days: 14
       - name: Host regression tests

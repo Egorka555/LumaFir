@@ -17,11 +17,6 @@
 #include "settings_journal.h"
 #include "setup_portal.h"
 
-#if defined(__has_include)
-#if __has_include("local_config.h")
-#define GT_LOCAL_CONFIG_AVAILABLE 1
-#endif
-#endif
 #if defined(GT_LOCAL_CONFIG_AVAILABLE)
 #include "local_config.h"
 #else
@@ -29,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.6";
+constexpr char version[] = "0.5.7";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";

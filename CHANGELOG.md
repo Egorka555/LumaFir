@@ -1,5 +1,12 @@
 # Changelog
 
+## Firmware 0.5.7
+
+- Assigned a distinct firmware version to the 3D Spiral build so controllers running 0.5.6 can update over OTA.
+- PlatformIO selects `local_config.h` on the stock ESP8266 toolchain, which lacks `__has_include`.
+- The uploader checks the image against both controller tokens before starting OTA and reports the controller's API error code alongside the HTTP status.
+- CI labels the public firmware artifact as an example build and includes its SHA-256 file.
+
 ## v0.5.6-beta.1
 
 First public beta snapshot with firmware **0.5.6** and Home Assistant integration **0.6.1**.

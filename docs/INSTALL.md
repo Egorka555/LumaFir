@@ -23,7 +23,7 @@
 
 6. Find the controller in the router’s DHCP client list and optionally reserve its address. Test Solid at low brightness. Check red, green and blue one at a time. If the output swaps channels, correct the local profile and rebuild.
 
-The published example binary uses empty credentials. Firmware 0.5.6 leaves networking and rendering off in that profile. Review its checksum as a build check. Use the private build from step 5 for an operational controller.
+The `lumafir-esp8266-example-build` CI artifact contains a binary built with empty credentials and its checksum. That profile leaves networking and rendering off. Build with the existing private profile for an operational controller.
 
 ### Flash layout
 
@@ -47,7 +47,7 @@ Home Assistant Core 2026.11.2 is the tested baseline for integration 0.7.0.
 ## Updates and recovery
 
 1. Save a private backup of the map and settings from LumaFir. Keep the same validated hardware and private network profile.
-2. In the verified OTA profile (4 MiB D1 mini, 395 LEDs, GPIO5, RGB and firmware 0.5.4+), build as above. The generated `firmware.bin.sha256` belongs next to the binary.
+2. In the verified OTA profile (4 MiB D1 mini, 395 LEDs, GPIO5, RGB and firmware 0.5.4+), build as above. The generated `firmware.bin.sha256` belongs next to the binary. The image must embed the same API and technical tokens as the running controller and have a distinct firmware version.
 3. Run the uploader on the trusted LAN with the address and identifier shown for your own ESP. The script prompts for tokens if a private config is omitted.
 
    ```sh
