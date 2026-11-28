@@ -459,5 +459,13 @@
   "advanced.spiralGroup.colors": "Colors and repainting",
   "advanced.spiralGroup.opposing": "Opposing spiral",
   "advanced.spiralGroup.finish": "Cycle completion",
-  "advanced.spiralGroup.fireworks": "Collision and fireworks"
+  "advanced.spiralGroup.fireworks": "Collision and fireworks",
+  "advanced.widthSecond.name": "Opposite ribbon width",
+  "advanced.widthSecond.help": "Independent width of the second helix.",
+  "advanced.lengthSecond.name": "Opposite snake length (%)",
+  "advanced.lengthSecond.help": "Independent segment length of the second moving helix.",
+  "advanced.stepMotion.name": "Stepped motion",
+  "advanced.stepMotion.help": "Move in discrete LED-like steps instead of smooth motion.",
+  "advanced.rainbow.name": "Rainbow colors",
+  "advanced.rainbow.help": "Animate a flowing rainbow palette along the helices."
 }
