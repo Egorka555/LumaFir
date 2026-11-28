@@ -454,5 +454,10 @@
   "advanced.mode.spiralPass": "Prasilenkti",
   "advanced.mode.spiralBounce": "Atšokti",
   "advanced.mode.spiralFireworks": "3D fejerverkas susidūrus",
-  "advanced.mode.spiralRandom": "Atsitiktinis susitikimas"
+  "advanced.mode.spiralRandom": "Atsitiktinis susitikimas",
+  "advanced.spiralGroup.basic": "Pagrindiniai nustatymai",
+  "advanced.spiralGroup.colors": "Spalvos ir perdažymas",
+  "advanced.spiralGroup.opposing": "Priešpriešinė spiralė",
+  "advanced.spiralGroup.finish": "Ciklo pabaiga",
+  "advanced.spiralGroup.fireworks": "Susidūrimas ir fejerverkas"
 }
