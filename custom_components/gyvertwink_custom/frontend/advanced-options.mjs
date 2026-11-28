@@ -10,6 +10,17 @@ const layouts = {
     ["direction", ["down", "up", "alternate"]], ["border", ["flat", "wavy", "irregular"]],
     ["irregularity", 0, 100], ["softEdge", "checkbox"], ["blendWidth", 1, 100],
     ["contrast", 0, 100], ["holdSeconds", 0, 3600], ["topIsLowY", "checkbox"]],
+  spiral: [["mode", ["spiralSnake", "spiralWhole", "spiralOpposing", "spiralPaint"]],
+    ["finish", ["spiralStop", "spiralRotate", "spiralUnwind", "spiralForever", "spiralRecolor"]],
+    ["first", "color"], ["second", "color"], ["background", "color"],
+    ["turns", 1, 15], ["width", 1, 100], ["length", 1, 100], ["count", 1, 5],
+    ["speedSecond", 0, 100], ["rotationSpeed", 0, 100],
+    ["holdSeconds", 0, 30], ["phaseOffset", 0, 100],
+    ["collision", ["spiralPass", "spiralBounce", "spiralFireworks", "spiralRandom"]],
+    ["sparkCount", 0, 40], ["sparkDuration", 1, 100],
+    ["smooth", "checkbox"], ["trail", "checkbox"], ["secondEnabled", "checkbox"],
+    ["synchronous", "checkbox"], ["symmetric", "checkbox"],
+    ["topIsLowY", "checkbox"], ["reverseRotation", "checkbox"], ["autoColors", "checkbox"]],
   snowfall: [["run", ["fillTree", "noAccumulation", "bottomThird"]],
     ["clear", ["instant", "globalFade", "melt", "avalanche", "randomClear"]],
     ["flake", ["single", "meteor"]], ["falling", "color"], ["accumulated", "color"],
@@ -22,6 +33,7 @@ export const commonFields = {
   ring: ["speed", "scale", "reverse"],
   paint: ["speed"],
   snowfall: [],
+  spiral: ["speed", "reverse"],
 };
 
 function visible(key, options) {
@@ -40,7 +52,7 @@ export function renderAdvanced(host, effect, values, t) {
   const fields = new Map();
   const refreshVisibility = () => {
     for (const [key, field] of fields) field.hidden = !visible(key, values);
-    if (colors) colors.hidden = values.colorMode === 2;
+    if (colors) colors.hidden = effect === "spiral" ? values.autoColors : values.colorMode === 2;
   };
   let colors;
 
@@ -83,12 +95,20 @@ export function renderAdvanced(host, effect, values, t) {
 
   for (const [key, type, maximum] of layout) {
     if (values[key] === undefined) continue;
-    const label = effect === "fire" && key === "intensity" ? "fireIntensity" : key;
+    const label = effect === "fire" && key === "intensity" ? "fireIntensity"
+      : effect === "spiral" && key === "mode" ? "spiralMode"
+      : effect === "spiral" && key === "finish" ? "spiralFinish"
+      : effect === "spiral" && key === "count" ? "spiralCount"
+      : effect === "spiral" && key === "length" ? "spiralLength"
+      : effect === "spiral" && key === "holdSeconds" ? "spiralHoldSeconds"
+      : effect === "spiral" && key === "collision" ? "spiralCollision"
+      : effect === "spiral" && key === "background" ? "spiralBackground"
+      : key;
     fields.set(key, field(host, label, type, maximum, t("advanced." + label + ".name"),
       values[key], value => { values[key] = value; }));
   }
 
-  if (effect === "paint" && Array.isArray(values.colors)) {
+  if ((effect === "paint" || effect === "spiral") && Array.isArray(values.colors)) {
     colors = document.createElement("div");
     colors.className = "row";
     host.append(colors);
