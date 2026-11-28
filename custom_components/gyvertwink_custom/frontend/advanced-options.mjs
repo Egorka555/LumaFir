@@ -36,7 +36,24 @@ export const commonFields = {
   spiral: ["speed", "reverse"],
 };
 
-function visible(key, options) {
+function visible(key, options, effect) {
+  if (effect === "spiral") {
+    const paired = options.mode === 2 || options.mode === 3;
+    if (key === "secondEnabled") return options.mode !== 0;
+    if (["speedSecond", "synchronous", "symmetric", "phaseOffset"].includes(key)) {
+      if (!paired || !options.secondEnabled) return false;
+      if (key === "speedSecond") return !options.synchronous;
+      if (key === "phaseOffset") return !options.symmetric;
+    }
+    if (key === "collision") return options.mode === 2 && options.secondEnabled;
+    if (["sparkCount", "sparkDuration"].includes(key))
+      return options.mode === 2 && options.secondEnabled && [2, 3].includes(options.collision);
+    if (["finish", "holdSeconds"].includes(key))
+      return options.mode === 3 && (key !== "holdSeconds" || options.finish !== 3);
+    if (key === "rotationSpeed") return options.mode === 1 || options.mode === 3;
+    if (key === "autoColors") return options.mode === 3 && options.finish === 4;
+    if (key === "length" || key === "trail") return options.mode !== 1;
+  }
   if (["minBrightness", "maxBrightness", "breatheSpeed"].includes(key)) return options.breathe;
   if (key === "contrast") return options.colorMode === 2;
   if (key === "blendWidth") return options.softEdge;
@@ -50,9 +67,36 @@ export function renderAdvanced(host, effect, values, t) {
   const layout = layouts[effect];
   if (!layout || !values) return null;
   const fields = new Map();
+  const spiralGroups = new Map();
+  if (effect === "spiral") {
+    for (const id of ["basic", "colors", "opposing", "finish", "fireworks"]) {
+      const section = document.createElement("details");
+      section.open = id === "basic";
+      section.style.flex = "1 1 100%";
+      section.style.border = "1px solid var(--divider-color)";
+      section.style.borderRadius = "8px";
+      section.style.padding = "9px";
+      const caption = document.createElement("summary");
+      caption.textContent = t("advanced.spiralGroup." + id);
+      caption.style.cursor = "pointer";
+      caption.style.fontWeight = "600";
+      const content = document.createElement("div");
+      content.className = "row";
+      section.append(caption, content);
+      host.append(section);
+      spiralGroups.set(id, content);
+    }
+  }
+  const spiralGroup = key => {
+    if (["first", "second", "background", "autoColors"].includes(key)) return "colors";
+    if (["secondEnabled", "speedSecond", "synchronous", "symmetric", "phaseOffset", "collision"].includes(key)) return "opposing";
+    if (["finish", "holdSeconds", "rotationSpeed", "reverseRotation"].includes(key)) return "finish";
+    if (["sparkCount", "sparkDuration"].includes(key)) return "fireworks";
+    return "basic";
+  };
   const refreshVisibility = () => {
-    for (const [key, field] of fields) field.hidden = !visible(key, values);
-    if (colors) colors.hidden = effect === "spiral" ? values.autoColors : values.colorMode === 2;
+    for (const [key, field] of fields) field.hidden = !visible(key, values, effect);
+    if (colors) colors.hidden = effect === "spiral" ? values.autoColors || values.finish !== 4 || values.mode !== 3 : values.colorMode === 2;
   };
   let colors;
 
@@ -104,14 +148,15 @@ export function renderAdvanced(host, effect, values, t) {
       : effect === "spiral" && key === "collision" ? "spiralCollision"
       : effect === "spiral" && key === "background" ? "spiralBackground"
       : key;
-    fields.set(key, field(host, label, type, maximum, t("advanced." + label + ".name"),
+    const parent = effect === "spiral" ? spiralGroups.get(spiralGroup(key)) : host;
+    fields.set(key, field(parent, label, type, maximum, t("advanced." + label + ".name"),
       values[key], value => { values[key] = value; }));
   }
 
   if ((effect === "paint" || effect === "spiral") && Array.isArray(values.colors)) {
     colors = document.createElement("div");
     colors.className = "row";
-    host.append(colors);
+    (effect === "spiral" ? spiralGroups.get("colors") : host).append(colors);
     const drawColors = () => {
       colors.replaceChildren();
       values.colors.forEach((color, index) => field(colors, "colors", "color", undefined,
