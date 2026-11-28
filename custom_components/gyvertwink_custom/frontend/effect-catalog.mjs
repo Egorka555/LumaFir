@@ -1,8 +1,8 @@
-import { help, helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.6.1";
+import { help, helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.7.0";
 import { linkRange, rangeStyles, syncRange } from "./range.mjs";
-import { commonFields, renderAdvanced } from "./advanced-options.mjs?v=0.6.1";
+import { commonFields, renderAdvanced } from "./advanced-options.mjs?v=0.7.0";
 
-const logo = new URL("./brand/lumafir-128.png?v=0.6.1", import.meta.url).href;
+const logo = new URL("./brand/lumafir-128.png?v=0.7.0", import.meta.url).href;
 const format = "gyvertwink-effects-library-v1";
 
 class EffectCatalog extends HTMLElement {
