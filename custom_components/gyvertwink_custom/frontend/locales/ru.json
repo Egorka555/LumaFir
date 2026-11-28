@@ -454,5 +454,10 @@
   "advanced.mode.spiralPass": "Разминуться",
   "advanced.mode.spiralBounce": "Отскочить",
   "advanced.mode.spiralFireworks": "3D-салют при столкновении",
-  "advanced.mode.spiralRandom": "Случайное взаимодействие"
+  "advanced.mode.spiralRandom": "Случайное взаимодействие",
+  "advanced.spiralGroup.basic": "Основные настройки",
+  "advanced.spiralGroup.colors": "Цвета и перекраска",
+  "advanced.spiralGroup.opposing": "Встречная спираль",
+  "advanced.spiralGroup.finish": "Завершение цикла",
+  "advanced.spiralGroup.fireworks": "Столкновение и салют"
 }
