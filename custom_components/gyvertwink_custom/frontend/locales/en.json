@@ -454,5 +454,10 @@
   "advanced.mode.spiralPass": "Pass through",
   "advanced.mode.spiralBounce": "Bounce back",
   "advanced.mode.spiralFireworks": "3D firework at collision",
-  "advanced.mode.spiralRandom": "Random encounter"
+  "advanced.mode.spiralRandom": "Random encounter",
+  "advanced.spiralGroup.basic": "Basic settings",
+  "advanced.spiralGroup.colors": "Colors and repainting",
+  "advanced.spiralGroup.opposing": "Opposing spiral",
+  "advanced.spiralGroup.finish": "Cycle completion",
+  "advanced.spiralGroup.fireworks": "Collision and fireworks"
 }
