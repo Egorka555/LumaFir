@@ -13,12 +13,14 @@ const layouts = {
   spiral: [["mode", ["spiralSnake", "spiralWhole", "spiralOpposing", "spiralPaint"]],
     ["finish", ["spiralStop", "spiralRotate", "spiralUnwind", "spiralForever", "spiralRecolor"]],
     ["first", "color"], ["second", "color"], ["background", "color"],
-    ["turns", 1, 15], ["width", 1, 100], ["length", 1, 100], ["count", 1, 5],
+    ["turns", 1, 15], ["width", 1, 100], ["widthSecond", 1, 100],
+    ["length", 1, 100], ["lengthSecond", 1, 100], ["count", 1, 5],
     ["speedSecond", 0, 100], ["rotationSpeed", 0, 100],
     ["holdSeconds", 0, 30], ["phaseOffset", 0, 100],
     ["collision", ["spiralPass", "spiralBounce", "spiralFireworks", "spiralRandom"]],
     ["sparkCount", 0, 40], ["sparkDuration", 1, 100],
-    ["smooth", "checkbox"], ["trail", "checkbox"], ["secondEnabled", "checkbox"],
+    ["smooth", "checkbox"], ["stepMotion", "checkbox"], ["trail", "checkbox"],
+    ["rainbow", "checkbox"], ["secondEnabled", "checkbox"],
     ["synchronous", "checkbox"], ["symmetric", "checkbox"],
     ["topIsLowY", "checkbox"], ["reverseRotation", "checkbox"], ["autoColors", "checkbox"]],
   snowfall: [["run", ["fillTree", "noAccumulation", "bottomThird"]],
@@ -40,7 +42,7 @@ function visible(key, options, effect) {
   if (effect === "spiral") {
     const paired = options.mode === 2 || options.mode === 3;
     if (key === "secondEnabled") return options.mode !== 0;
-    if (["speedSecond", "synchronous", "symmetric", "phaseOffset"].includes(key)) {
+    if (["speedSecond", "widthSecond", "lengthSecond", "synchronous", "symmetric", "phaseOffset"].includes(key)) {
       if (!paired || !options.secondEnabled) return false;
       if (key === "speedSecond") return !options.synchronous;
       if (key === "phaseOffset") return !options.symmetric;
@@ -88,8 +90,9 @@ export function renderAdvanced(host, effect, values, t) {
     }
   }
   const spiralGroup = key => {
-    if (["first", "second", "background", "autoColors"].includes(key)) return "colors";
-    if (["secondEnabled", "speedSecond", "synchronous", "symmetric", "phaseOffset", "collision"].includes(key)) return "opposing";
+    if (["first", "second", "background", "autoColors", "rainbow"].includes(key)) return "colors";
+    if (["secondEnabled", "speedSecond", "widthSecond", "lengthSecond",
+      "synchronous", "symmetric", "phaseOffset", "collision"].includes(key)) return "opposing";
     if (["finish", "holdSeconds", "rotationSpeed", "reverseRotation"].includes(key)) return "finish";
     if (["sparkCount", "sparkDuration"].includes(key)) return "fireworks";
     return "basic";
