@@ -31,11 +31,11 @@ The verified board has 4 MiB Flash. The persistent profile expects exclusive use
 
 ## Home Assistant
 
-Home Assistant Core 2026.11.2 is the tested baseline for integration 0.6.1.
+Home Assistant Core 2026.11.2 is the tested baseline for integration 0.7.0.
 
 1. **HACS:** open HACS → Custom repositories, add `https://github.com/Egorka555/LumaFir` as **Integration**, then download LumaFir. Enable prerelease versions in HACS if selecting the beta. See [HACS Custom Repositories](https://www.hacs.xyz/docs/faq/custom_repositories/). **Manual:** copy the entire `custom_components/gyvertwink_custom` folder to `config/custom_components/gyvertwink_custom`, including `frontend/`, `brand/` and `translations/`.
 2. Restart Home Assistant. In Settings → Devices & services → Add integration choose **LumaFir**. Enter the device address, port 80 unless configured otherwise, API token and optional calibration token. Keep existing LumaFir entries when updating. Device, entity and automation identifiers continue using the existing domain.
-3. In Settings → Dashboards → Resources, add `/gyvertwink-custom/calibration/studio.mjs?v=0.6.1` as **JavaScript Module**. Advanced Mode may be required to manage resources. Create or open a dashboard named LumaFir, add a manual card using [`studio-card.yaml`](../ui/studio-card.yaml), and set its `entity` to your actual LumaFir light entity. Enable Show in sidebar for that dashboard if desired.
+3. In Settings → Dashboards → Resources, add `/gyvertwink-custom/calibration/studio.mjs?v=0.7.0` as **JavaScript Module**. Advanced Mode may be required to manage resources. Create or open a dashboard named LumaFir, add a manual card using [`studio-card.yaml`](../ui/studio-card.yaml), and set its `entity` to your actual LumaFir light entity. Enable Show in sidebar for that dashboard if desired.
 4. Reopen the dashboard and perform a full reload after an update. Keep only one version of the LumaFir Studio JS resource. The panel header carries the logo across tabs. Native integration/device cards use local brand assets where supported. Dashboard sidebar entries use Home Assistant’s icon picker. Marketplace/catalog branding is managed by the corresponding platform.
 
 ## Calibration
