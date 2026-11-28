@@ -82,7 +82,8 @@ gyvertwink::SetupPortal portal("");
 gyvertwink::FlashSlots legacyFlash(GT_AUTONOMY_FLASH_ADDRESS);
 gyvertwink::FlashSlots flash044(0x302000UL);
 gyvertwink::FlashSlots flash052(0x306000UL);
-gyvertwink::FlashSlots flash(gyvertwink::settingsV3Address);
+gyvertwink::FlashSlots flashV3(gyvertwink::settingsV3Address);
+gyvertwink::FlashSlots flash(gyvertwink::settingsV4Address);
 gyvertwink::FlashSlots mapFlash(0x304000UL);
 #else
 gyvertwink::FlashSlots legacyFlash(0);
@@ -91,7 +92,7 @@ gyvertwink::FlashSlots flash052(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
 #endif
-gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 3> journal(flash);
+gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 4> journal(flash);
 static_assert(sizeof(gyvertwink::JournalRecord<Preferences>) <= 4096, "Settings record exceeds one Flash sector");
 using Geometry = gyvertwink::SpatialMap<GT_LED_COUNT>;
 Geometry geometry;
@@ -708,6 +709,7 @@ void effectPresetCommand(bool write) {
     Effect effect;
     if (!gyvertwink::readEffect(server.arg("effect"), effect)) return sendError(400, "invalid_effect");
     if (effect == Effect::Fire) effectPresetBankCommand<gyvertwink::FirePresetBank>(effect, write);
+    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank>(effect, write);
     else effectPresetBankCommand<gyvertwink::EffectPresetBank>(effect, write);
 }
 
@@ -933,6 +935,16 @@ void registerApi() {
 void __attribute__((noinline)) restoreSettings() {
     if (journal.load(config) && gyvertwink::valid(config)) return;
     new (&config) Preferences;
+    static gyvertwink::PreferencesV3 previousV3;
+    gyvertwink::Journal<gyvertwink::PreferencesV3, gyvertwink::FlashSlots, 3> oldV3(flashV3);
+    if (oldV3.load(previousV3)) {
+        gyvertwink::migrateV3(previousV3, config);
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
+    }
     // Allocate the old layout only during boot and keep it off the SDK stack.
     struct MigrationBuffer {
         gyvertwink::Preferences052 source;
