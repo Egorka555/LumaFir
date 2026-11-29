@@ -1,5 +1,9 @@
 # Changelog
 
+## Firmware 0.5.10
+
+- Expose free heap and largest free block in capabilities and OTA status for hardware diagnostics. The controller reported 12,216 bytes free before OTA begin and 7,648 afterwards. A 256-byte transfer passed both image headers and reached 8,192 bytes with verified offsets before explicit cancellation.
+
 ## Firmware 0.5.9
 
 - Reduce OTA blocks to 256 bytes to lower HTTP parsing and staging memory use on the 395-LED ESP8266. The uploader accepts both the new 256-byte protocol and the previous 1,024-byte protocol.

@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.9";
+constexpr char version[] = "0.5.10";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -750,6 +750,8 @@ void sendOtaStatus() {
     doc["offset"]=ota.offset();
     doc["size"]=ota.size();
     doc["restarting"]=ota.restarting();
+    doc["free_heap"]=ESP.getFreeHeap();
+    doc["max_free_block"]=ESP.getMaxFreeBlockSize();
     sendJson(200,doc);
 }
 
@@ -904,6 +906,8 @@ void registerApi() {
         JsonDocument doc;
         doc["api_version"] = 1;
         doc["firmware_version"] = version;
+        doc["free_heap"] = ESP.getFreeHeap();
+        doc["max_free_block"] = ESP.getMaxFreeBlockSize();
         doc["led_count"] = GT_LED_COUNT;
         doc["effects"] = true;
         doc["playlists"] = true;
