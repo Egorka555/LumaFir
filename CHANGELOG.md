@@ -1,5 +1,10 @@
 # Changelog
 
+## Home Assistant deployment on 2026-11-29
+
+- Updated the live integration and Studio resource from 0.6.1 to 0.7.0 after backing up the integration and configuration. Home Assistant configuration validation passed and Core was restarted.
+- Confirmed `3D Spiral` in the light entity's effect list and opened the Russian `3D-Спираль` editor in Studio. All five parameter groups and the preview/preset controls are present. Added the missing effect description in Russian, English and Lithuanian.
+
 ## Firmware 0.5.11
 
 - Suspend rendering and playback advancement while an OTA session is active. Authenticated bulk API reads return `409 ota_active` until the session ends, keeping catalog and export allocations out of the OTA memory budget. State, capabilities and OTA status remain accessible.
