@@ -159,6 +159,7 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
       timing = document.createElement("output");
       area.append(timing);
       input.addEventListener("input", updateTiming);
+      input.addEventListener("change", updateTiming);
       updateTiming();
     }
     parent.append(area);

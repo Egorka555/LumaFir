@@ -27,7 +27,7 @@ The `lumafir-esp8266-example-build` CI artifact contains a binary built with emp
 
 ### Flash layout
 
-The verified board has 4 MiB Flash. The persistent profile expects exclusive use of paired raw sectors for legacy/settings journals at `0x300000`, `0x302000`, `0x306000` and `0x328000`, the map at `0x304000`, , V5 settings at 0x32C000 and V5 Spiral presets at 0x32E000, and the preset banks from `0x308000` with stride `0x2000`. Do not mount or write another filesystem over those sectors. Existing non-LumaFir data at these addresses needs an installation-specific migration decision. Existing LumaFir journal data and maps should be kept.
+The verified board has 4 MiB Flash. The persistent profile expects exclusive use of paired raw sectors for legacy/settings journals at `0x300000`, `0x302000`, `0x306000`, `0x328000` and `0x32A000`, the map at `0x304000`, V5 settings at `0x32C000`, V5 Spiral presets at `0x32E000`, and the original preset banks from `0x308000` with stride `0x2000`. Do not mount or write another filesystem over those sectors. Existing non-LumaFir data at these addresses needs an installation-specific migration decision. Existing LumaFir journal data and maps should be kept.
 
 ## Home Assistant
 

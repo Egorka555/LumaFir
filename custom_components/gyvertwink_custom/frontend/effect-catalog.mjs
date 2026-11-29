@@ -297,6 +297,7 @@ class EffectCatalog extends HTMLElement {
       timing.id = "speedTiming";
       speedInput.closest(".gt-range").append(timing);
       speedInput.addEventListener("input", () => this.updateSpeedTiming());
+      speedInput.addEventListener("change", () => this.updateSpeedTiming());
     }
     this.updateSpeedTiming();
     const visible = commonFields[this.effect];
