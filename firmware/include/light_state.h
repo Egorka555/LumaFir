@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 namespace gyvertwink {
-enum class Effect : uint8_t { Solid, Rainbow, Gradient, Noise, DepthWave, Twinkle, Ring, Paint, Snowfall, Fire, Count };
+enum class Effect : uint8_t { Solid, Rainbow, Gradient, Noise, DepthWave, Twinkle, Ring, Paint, Snowfall, Fire, Spiral, Count };
 constexpr uint8_t effectCount = static_cast<uint8_t>(Effect::Count);
 constexpr const char* effectIds[effectCount] = {
-    "solid", "rainbow", "gradient", "noise", "depth_wave", "twinkle", "ring", "paint", "snowfall", "fire",
+    "solid", "rainbow", "gradient", "noise", "depth_wave", "twinkle", "ring", "paint", "snowfall", "fire", "spiral",
 };
 
 struct LightState {

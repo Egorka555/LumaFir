@@ -17,11 +17,6 @@
 #include "settings_journal.h"
 #include "setup_portal.h"
 
-#if defined(__has_include)
-#if __has_include("local_config.h")
-#define GT_LOCAL_CONFIG_AVAILABLE 1
-#endif
-#endif
 #if defined(GT_LOCAL_CONFIG_AVAILABLE)
 #include "local_config.h"
 #else
@@ -29,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.6";
+constexpr char version[] = "0.5.14";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -82,16 +77,20 @@ gyvertwink::SetupPortal portal("");
 gyvertwink::FlashSlots legacyFlash(GT_AUTONOMY_FLASH_ADDRESS);
 gyvertwink::FlashSlots flash044(0x302000UL);
 gyvertwink::FlashSlots flash052(0x306000UL);
-gyvertwink::FlashSlots flash(gyvertwink::settingsV3Address);
+gyvertwink::FlashSlots flashV3(gyvertwink::settingsV3Address);
+gyvertwink::FlashSlots flashV4(gyvertwink::settingsV4Address);
+gyvertwink::FlashSlots flash(gyvertwink::settingsV5Address);
 gyvertwink::FlashSlots mapFlash(0x304000UL);
 #else
 gyvertwink::FlashSlots legacyFlash(0);
 gyvertwink::FlashSlots flash044(0);
 gyvertwink::FlashSlots flash052(0);
+gyvertwink::FlashSlots flashV3(0);
+gyvertwink::FlashSlots flashV4(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
 #endif
-gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 3> journal(flash);
+gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 5> journal(flash);
 static_assert(sizeof(gyvertwink::JournalRecord<Preferences>) <= 4096, "Settings record exceeds one Flash sector");
 using Geometry = gyvertwink::SpatialMap<GT_LED_COUNT>;
 Geometry geometry;
@@ -299,7 +298,15 @@ bool authorize(bool technical = false) {
         for (size_t i = 0; i < tokenLength; ++i) {
             difference |= value[prefixLength + i] ^ expected[i];
         }
-        if (difference == 0) return true;
+        if (difference == 0) {
+            const auto& uri = server.uri();
+            if (ota.active() && uri != statePath && uri != capabilitiesPath &&
+                uri != "/api/v1/ota" && uri != "/api/v1/ota/commit") {
+                sendError(409, "ota_active");
+                return false;
+            }
+            return true;
+        }
     }
     sendError(401, "unauthorized");
     return false;
@@ -662,14 +669,33 @@ void libraryCommand(bool replace) {
 }
 
 template<typename Bank>
+void loadPreviousPresets(Bank&) {}
+
+void loadPreviousPresets(gyvertwink::SpiralPresetBank& bank) {
+    struct Buffer {
+        gyvertwink::SpiralPresetBankV4 bank;
+        gyvertwink::JournalRecord<gyvertwink::SpiralPresetBankV4> record;
+    };
+    auto* previous = new (std::nothrow) Buffer;
+    if (!previous) return;
+    gyvertwink::FlashSlots slots(gyvertwink::effectPresetAddress +
+                               uint8_t(Effect::Spiral) * gyvertwink::effectPresetStride);
+    gyvertwink::Journal<gyvertwink::SpiralPresetBankV4, gyvertwink::FlashSlots> old(slots);
+    if (old.load(previous->bank, previous->record)) gyvertwink::migrateSpiralPresets(previous->bank, bank);
+    delete previous;
+}
+
+template<typename Bank, uint32_t Schema = 1>
 void effectPresetBankCommand(Effect effect, bool write) {
-    gyvertwink::FlashSlots storage(gyvertwink::effectPresetAddress + uint8_t(effect)*gyvertwink::effectPresetStride);
-    gyvertwink::Journal<Bank, gyvertwink::FlashSlots> journal(storage);
+    gyvertwink::FlashSlots storage(effect == Effect::Spiral ? gyvertwink::spiralPresetsV5Address :
+                                  gyvertwink::effectPresetAddress + uint8_t(effect)*gyvertwink::effectPresetStride);
+    gyvertwink::Journal<Bank, gyvertwink::FlashSlots, Schema> journal(storage);
     static Bank bank;
     const bool saved = journal.load(bank);
     if (!saved) {
         for (auto& slot : bank.slots) slot = typename Bank::Entry{};
         gyvertwink::importLegacyPresets(config, effect, bank);
+        loadPreviousPresets(bank);
     }
     if (write) {
         if (!journal.writable()) return sendError(409, "preset_storage_unavailable");
@@ -708,6 +734,7 @@ void effectPresetCommand(bool write) {
     Effect effect;
     if (!gyvertwink::readEffect(server.arg("effect"), effect)) return sendError(400, "invalid_effect");
     if (effect == Effect::Fire) effectPresetBankCommand<gyvertwink::FirePresetBank>(effect, write);
+    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank, 2>(effect, write);
     else effectPresetBankCommand<gyvertwink::EffectPresetBank>(effect, write);
 }
 
@@ -752,6 +779,8 @@ void sendOtaStatus() {
     doc["offset"]=ota.offset();
     doc["size"]=ota.size();
     doc["restarting"]=ota.restarting();
+    doc["free_heap"]=ESP.getFreeHeap();
+    doc["max_free_block"]=ESP.getMaxFreeBlockSize();
     sendJson(200,doc);
 }
 
@@ -906,6 +935,8 @@ void registerApi() {
         JsonDocument doc;
         doc["api_version"] = 1;
         doc["firmware_version"] = version;
+        doc["free_heap"] = ESP.getFreeHeap();
+        doc["max_free_block"] = ESP.getMaxFreeBlockSize();
         doc["led_count"] = GT_LED_COUNT;
         doc["effects"] = true;
         doc["playlists"] = true;
@@ -927,41 +958,53 @@ void registerApi() {
         if (authorize()) sendError(404, "not_found");
     });
 }
-}  // namespace
+template<typename Payload, uint32_t Schema = 1>
+bool migrateSettings(gyvertwink::FlashSlots& slots, void (*migrate)(const Payload&, Preferences&)) {
+    // Legacy layouts are only needed at boot. Keep their payload and scratch
+    // record off the SDK stack and release the memory before starting Wi-Fi.
+    struct MigrationBuffer {
+        Payload source;
+        gyvertwink::JournalRecord<Payload> record;
+    };
+    auto* migration = new (std::nothrow) MigrationBuffer;
+    if (!migration) return false;
+    gyvertwink::Journal<Payload, gyvertwink::FlashSlots, Schema> old(slots);
+    const bool found = old.load(migration->source, migration->record);
+    if (found) migrate(migration->source, config);
+    delete migration;
+    return found;
+}
 
-// The ESP8266 continuation stack is shared with the SDK and network call chain.
 void __attribute__((noinline)) restoreSettings() {
     if (journal.load(config) && gyvertwink::valid(config)) return;
     new (&config) Preferences;
-    // Allocate the old layout only during boot and keep it off the SDK stack.
-    struct MigrationBuffer {
-        gyvertwink::Preferences052 source;
-        gyvertwink::JournalRecord<gyvertwink::Preferences052> record;
-    };
-    auto* migration = new (std::nothrow) MigrationBuffer;
-    if (!migration) return;
-    gyvertwink::Journal<gyvertwink::Preferences052, gyvertwink::FlashSlots, 2> old052(flash052);
-    const bool has052 = old052.load(migration->source, migration->record);
-    if (has052) gyvertwink::migrate052(migration->source, config);
-    delete migration;
-    if (has052 && gyvertwink::valid(config)) {
-        markChanged(millis());
-        return;
+    if (migrateSettings<gyvertwink::PreferencesV4, 4>(flashV4, gyvertwink::migrateV4)) {
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
     }
-    if (has052) new (&config) Preferences;
-    static gyvertwink::Preferences044 previous;
-    gyvertwink::Journal<gyvertwink::Preferences044, gyvertwink::FlashSlots> old044(flash044);
-    if (old044.load(previous)) {
-        gyvertwink::migrate044(previous, config);
-    } else {
-        static gyvertwink::LegacyPreferences legacy;
-        gyvertwink::Journal<gyvertwink::LegacyPreferences, gyvertwink::FlashSlots> oldJournal(legacyFlash);
-        if (!oldJournal.load(legacy)) return;
-        gyvertwink::migrate(legacy, config);
+    if (migrateSettings<gyvertwink::PreferencesV3, 3>(flashV3, gyvertwink::migrateV3)) {
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
     }
+    if (migrateSettings<gyvertwink::Preferences052, 2>(flash052, gyvertwink::migrate052)) {
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
+    }
+    if (!migrateSettings(flash044, gyvertwink::migrate044) &&
+        !migrateSettings(legacyFlash, gyvertwink::migrate)) return;
     if (!gyvertwink::valid(config)) new (&config) Preferences;
     else markChanged(millis());
 }
+}  // namespace
 
 void setup() {
 #if defined(GT_SETUP_TRACE) || defined(GT_FPS_BENCHMARK) || defined(GT_SNOW_LANDING_TRACE)
@@ -1063,6 +1106,10 @@ void loop() {
         return;
     }
     if (connected || portal.active()) server.handleClient();
+    if (ota.active()) {
+        yield();
+        return;
+    }
     const uint32_t now = millis();
 #ifdef GT_FPS_BENCHMARK
     benchmarkTick(now);

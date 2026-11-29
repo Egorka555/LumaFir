@@ -135,6 +135,40 @@ bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
                    visit.number("clearSpeed", o.clearSpeed, 1, 100) && visit.flag("sway", o.sway) &&
                    visit.flag("topIsLowY", o.topIsLowY);
         }
+        case Effect::Spiral: {
+            auto& o = options.spiral;
+            return visit.color("first", o.first) && visit.color("second", o.second) &&
+                   visit.color("background", o.background) &&
+                   visit.colors("colors", o.colors, o.colorCount) &&
+                   visit.number("mode", o.mode, 0, 3) && visit.number("finish", o.finish, 0, 4) &&
+                   visit.number("turns", o.turns, 1, 15) && visit.number("width", o.width, 1, 100) &&
+                   visit.number("widthSecond", o.widthSecond, 1, 100) &&
+                   visit.number("length", o.length, 1, 100) &&
+                   visit.number("lengthSecond", o.lengthSecond, 1, 100) &&
+                   visit.number("count", o.count, 1, 5) &&
+                   visit.number("speedSecond", o.speedSecond, 0, 100) &&
+                   visit.number("rotationSpeed", o.rotationSpeed, 0, 100) &&
+                   visit.number("holdSeconds", o.holdSeconds, 0, 30) &&
+                   visit.number("phaseOffset", o.phaseOffset, 0, 100) &&
+                   visit.number("collision", o.collision, 0, 3) &&
+                   visit.number("sparkCount", o.sparkCount, 0, 40) &&
+                   visit.number("sparkDuration", o.sparkDuration, 1, 100) &&
+                   visit.flag("smooth", o.smooth) &&
+                   visit.flag("stepMotion", o.stepMotion) &&
+                   visit.flag("rainbow", o.rainbow) &&
+                   visit.flag("trail", o.trail) &&
+                   visit.flag("secondEnabled", o.secondEnabled) &&
+                   visit.flag("synchronous", o.synchronous) &&
+                   visit.flag("symmetric", o.symmetric) &&
+                   visit.flag("topIsLowY", o.topIsLowY) &&
+                   visit.flag("reverseRotation", o.reverseRotation) &&
+                   visit.flag("autoColors", o.autoColors) &&
+                   visit.number("spacing", o.spacing, 0, 100) &&
+                   visit.number("crossing", o.crossing, 0, 3) &&
+                   visit.number("contrast", o.contrast, 0, 100) &&
+                   visit.number("trailBrightness", o.trailBrightness, 0, 100) &&
+                   visit.flag("pauseOnCollision", o.pauseOnCollision);
+        }
         default:
             return false;
     }
@@ -144,6 +178,7 @@ inline bool readAdvanced(JsonObjectConst input, Effect effect, AdvancedOptions& 
     if (input.isNull()) return false;
     OptionsReader reader(input);
     if (!visitAdvanced(effect, options, reader)) return false;
+    if (effect == Effect::Spiral && !gt_spiral::validColorCycle(options.spiral)) return false;
     if (effect == Effect::Fire && !input["sparks"].isUnbound()) {
         uint8_t sparks = 0;
         if (!reader.number("sparks", sparks, 0, gt_fire::maxSparks)) return false;

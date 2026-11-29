@@ -1,6 +1,7 @@
 """Exercise the real HA Core integration with a loopback v1 controller."""
 
 import asyncio
+import json
 import secrets
 import shutil
 import socket
@@ -229,10 +230,15 @@ async def smoke(config_dir: str) -> None:
         assert current.attributes["effect_list"] == ["Solid", "Rainbow"]
         registry = entity_registry.async_get(hass).async_get(ENTITY)
         assert registry.translation_key == "garland"
+        from custom_components.gyvertwink_custom.const import EFFECTS
         for language, label in (("ru", "\u041e\u0433\u043e\u043d\u044c"), ("lt", "Ugnis"), ("en", "Fire")):
             labels = await translation.async_get_translations(hass, language, "entity", [DOMAIN])
             assert labels[f"component.{DOMAIN}.entity.light.garland.state_attributes.effect.state.Fire"] == label
             assert labels[f"component.{DOMAIN}.entity.sensor.last_confirmed.state_attributes.last_confirmed_effect.state.Fire"] == label
+            locale = json.loads((ROOT / "custom_components" / DOMAIN / "frontend" / "locales" / f"{language}.json").read_text(encoding="utf-8"))
+            for effect_id, effect_name in EFFECTS.items():
+                expected = locale[f"effect.{effect_id}"]
+                assert labels[f"component.{DOMAIN}.entity.light.garland.state_attributes.effect.state.{effect_name}"] == expected
         await service("turn_on", effect="Solid")
         assert state["effect"] == "solid"
         await service("turn_off")

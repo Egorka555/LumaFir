@@ -1,8 +1,8 @@
-import { helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.6.1";
+import { helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.7.1";
 import { linkRange, rangeStyles, syncRange } from "./range.mjs";
 import { FrameSampler, averageFrames, detect, findDoubtful, sleep } from "./vision.mjs";
 
-const logo = new URL("./brand/lumafir-128.png?v=0.6.1", import.meta.url).href;
+const logo = new URL("./brand/lumafir-128.png?v=0.7.1", import.meta.url).href;
 const COMMAND = "gyvertwink_custom/calibration";
 const views = ["2d", "left", "front", "right"];
 

@@ -25,6 +25,7 @@ constexpr CatalogItem catalog[effectCount] = {
     {"spatial", "LumaFir", "0.5", "A moving front repaints the tree in successive colors.", 3},
     {"spatial", "LumaFir", "0.5", "Falling particles and optional accumulating snow.", 3},
     {"spatial", "LumaFir", "0.5.3", "Independent tongues of fire rise from the base.", 3},
+    {"spatial", "LumaFir", "0.7", "3D helix snakes, rotation and contrasting repaint.", 3},
 };
 
 inline const CatalogItem& catalogItem(Effect effect) {

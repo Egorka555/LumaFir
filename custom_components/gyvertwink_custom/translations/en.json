@@ -6,7 +6,17 @@
         "state_attributes": {
           "last_confirmed_effect": {
             "state": {
-              "Fire": "Fire"
+              "Solid": "Solid",
+              "Rainbow": "Rainbow",
+              "Diagonal gradient": "Diagonal gradient",
+              "Perlin noise": "Perlin noise",
+              "Depth wave": "Depth wave",
+              "Twinkle": "Twinkle",
+              "Ring": "Ring",
+              "Paint": "Paint",
+              "Snowfall": "Snowfall",
+              "Fire": "Fire",
+              "3D Spiral": "3D Spiral"
             }
           }
         }
@@ -17,7 +27,17 @@
         "state_attributes": {
           "effect": {
             "state": {
-              "Fire": "Fire"
+              "Solid": "Solid",
+              "Rainbow": "Rainbow",
+              "Diagonal gradient": "Diagonal gradient",
+              "Perlin noise": "Perlin noise",
+              "Depth wave": "Depth wave",
+              "Twinkle": "Twinkle",
+              "Ring": "Ring",
+              "Paint": "Paint",
+              "Snowfall": "Snowfall",
+              "Fire": "Fire",
+              "3D Spiral": "3D Spiral"
             }
           }
         }
