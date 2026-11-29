@@ -57,6 +57,20 @@ int main() {
         o.count=count;
         assert(engine.draw(points,N,6500,o,leds));
     }
+    o.mode=2;
+    o.collision=0;
+    o.symmetric=false;
+    o.phaseOffset=0;
+    o.crossing=1;
+    o.length=1;
+    o.lengthSecond=100;
+    o.width=o.widthSecond=100;
+    o.first=gt_three::Rgb(255,0,0);
+    o.second=gt_three::Rgb(0,0,255);
+    assert(engine.draw(points,N,0,o,leds));
+    bool oppositeVisible=false;
+    for(const auto& led:leds)if(led.b>led.r)oppositeVisible=true;
+    assert(oppositeVisible); // Priority applies at actual intersections, not to an absent primary segment.
     o.mode=1;
     o.finish=0;
     o.rotationSpeed=50;

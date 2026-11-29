@@ -254,9 +254,15 @@ public:
                 if(b<d2)d2=b;
             }
             const bool secondActive=opt.mode!=0 && opt.secondEnabled;
-            const bool overlap=secondActive && d1<width && d2<uint16_t(350U+uint32_t(opt.widthSecond)*165U);
-            const bool nearFirst=!secondActive || (overlap && opt.crossing==1) ||
-                (!(overlap && opt.crossing==2) && d1<=d2);
+            const uint16_t gapA=h>cappedHeadA?h-cappedHeadA:cappedHeadA-h;
+            const uint16_t gapB=h>cappedHeadB?h-cappedHeadB:cappedHeadB-h;
+            const bool firstPresent=opt.mode!=2 || gapA<=uint16_t(opt.length)*255U/100U;
+            const bool secondPresent=opt.mode!=2 || gapB<=uint16_t(opt.lengthSecond)*255U/100U;
+            const bool overlap=secondActive && firstPresent && secondPresent && d1<width &&
+                d2<uint16_t(350U+uint32_t(opt.widthSecond)*165U);
+            const bool nearFirst=!secondActive || (firstPresent && !secondPresent) ||
+                (firstPresent==secondPresent && ((overlap && opt.crossing==1) ||
+                (!(overlap && opt.crossing==2) && d1<=d2)));
             const uint16_t usedWidth=nearFirst?width:uint16_t(350U+uint32_t(opt.widthSecond)*165U);
             const uint8_t light=opacity(nearFirst?d1:d2,usedWidth,opt.smooth);
             const uint8_t rainbowPhase=uint8_t(uint32_t(h)+elapsed/45U);
