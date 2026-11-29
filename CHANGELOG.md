@@ -1,5 +1,9 @@
 # Changelog
 
+## Firmware 0.5.11
+
+- Suspend rendering and playback advancement while an OTA session is active. Authenticated bulk API reads return `409 ota_active` until the session ends, keeping catalog and export allocations out of the OTA memory budget. State, capabilities and OTA status remain accessible.
+
 ## Firmware 0.5.10
 
 - Expose free heap and largest free block in capabilities and OTA status for hardware diagnostics. The controller reported 12,216 bytes free before OTA begin and 7,648 afterwards. A 256-byte transfer passed both image headers and reached 8,192 bytes with verified offsets before explicit cancellation.

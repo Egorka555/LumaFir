@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.10";
+constexpr char version[] = "0.5.11";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -296,7 +296,15 @@ bool authorize(bool technical = false) {
         for (size_t i = 0; i < tokenLength; ++i) {
             difference |= value[prefixLength + i] ^ expected[i];
         }
-        if (difference == 0) return true;
+        if (difference == 0) {
+            const auto& uri = server.uri();
+            if (ota.active() && uri != statePath && uri != capabilitiesPath &&
+                uri != "/api/v1/ota" && uri != "/api/v1/ota/commit") {
+                sendError(409, "ota_active");
+                return false;
+            }
+            return true;
+        }
     }
     sendError(401, "unauthorized");
     return false;
@@ -1070,6 +1078,10 @@ void loop() {
         return;
     }
     if (connected || portal.active()) server.handleClient();
+    if (ota.active()) {
+        yield();
+        return;
+    }
     const uint32_t now = millis();
 #ifdef GT_FPS_BENCHMARK
     benchmarkTick(now);
