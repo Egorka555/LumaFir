@@ -215,6 +215,7 @@ public:
         const uint16_t offset=opt.symmetric?32768U:uint16_t(uint32_t(opt.phaseOffset)*65535U/100U);
         const uint8_t paletteSize=opt.colorCount>=2&&opt.colorCount<=8?opt.colorCount:2;
         auto pairColor=[&](uint32_t step,bool second)->Rgb{
+            if(opt.mode!=3 || opt.finish!=4)return second?opt.second:opt.first;
             if(!opt.autoColors) {
                 if(opt.finish!=4)return second?opt.second:opt.first;
                 return opt.colors[(uint32_t(step)*2U+(second?1U:0U))%paletteSize];

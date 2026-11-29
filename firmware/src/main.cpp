@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.13";
+constexpr char version[] = "0.5.14";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";

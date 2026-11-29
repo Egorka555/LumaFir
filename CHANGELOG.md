@@ -1,11 +1,12 @@
 # Changelog
 
-## Firmware 0.5.13 and Home Assistant 0.7.1
+## Firmware 0.5.14 and Home Assistant 0.7.1
 
 - Audited Spiral against Issue #4. Added spacing, crossing priority/blending, manual color contrast, trail brightness and pause-on-fireworks controls. Fixed whole-helix rotation, zero rotation speed, paint ribbon width and palette use for rainbow spirals.
 - Open all applicable editor groups and fix conditional controls. Show cycle durations in seconds. Translate every effect in native HA attributes in RU/EN/LT.
 - Migrate installed V4 settings and Spiral preset banks to separate reserved sectors with backward-compatible readers. See [the audit](docs/SPIRAL_AUDIT.md).
 - Crossing priority applies only where both moving segments are present, preserving the opposite stream elsewhere.
+- Keep chosen ribbon colors in running, whole and opposing modes. Automatic pair changes apply to continuous repainting.
 
 ## Home Assistant deployment on 2026-11-29
 

@@ -89,6 +89,13 @@ int main() {
     assert(engine.draw(points,N,4567,o,leds));
     for(uint16_t i=0;i<N;++i)assert(firstFrame[i].r==leds[i].r && firstFrame[i].g==leds[i].g && firstFrame[i].b==leds[i].b);
     Point flat[N];
+    o=gt_spiral::Options{};
+    o.mode=0;
+    o.holdSeconds=0;
+    o.secondEnabled=false;
+    o.first=gt_three::Rgb(255,0,0);
+    assert(engine.draw(points,N,gt_spiral::duration(o.speed)*3U+500U,o,leds));
+    for(const auto& led:leds)assert(led.g==0 && led.b==0);
     for (auto& p:flat) p={128,128,128};
     assert(!engine.reset(flat,N,0));
     assert(!engine.draw(flat,N,100,o,leds));
