@@ -3,6 +3,8 @@
 ## Firmware 0.5.11
 
 - Suspend rendering and playback advancement while an OTA session is active. Authenticated bulk API reads return `409 ota_active` until the session ends, keeping catalog and export allocations out of the OTA memory budget. State, capabilities and OTA status remain accessible.
+- Hardware verification on 2026-11-29 installed the private build over USB, then transferred the complete 402,576-byte image over Wi-Fi in 256-byte blocks, validated SHA-256, explicitly committed and confirmed 0.5.11 after reboot. Heap remained around 6,344 bytes during transfer. The bulk-read guard returned the expected error.
+- After the OTA reboot, the full 395-LED 3D map, playlists, schedule, library and all ten existing effect preset banks matched the original pre-0.5.7 private export. The catalog returned all eleven effects including Spiral. Both original tokens still authenticated. Firmware, host regressions, HA checks and secret scan passed CI for the code revision.
 
 ## Firmware 0.5.10
 
