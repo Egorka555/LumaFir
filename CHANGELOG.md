@@ -1,5 +1,9 @@
 # Changelog
 
+## Firmware 0.5.8
+
+- Release legacy journal migration buffers before starting Wi-Fi. On the 395-LED ESP8266, this frees RAM needed to serve the effects catalog and export the 3D map.
+
 ## Firmware 0.5.7
 
 - Assigned a distinct firmware version to the 3D Spiral build so controllers running 0.5.6 can update over OTA.

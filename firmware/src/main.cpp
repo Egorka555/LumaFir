@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.7";
+constexpr char version[] = "0.5.8";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -925,51 +925,46 @@ void registerApi() {
         if (authorize()) sendError(404, "not_found");
     });
 }
-}  // namespace
+template<typename Payload, uint32_t Schema = 1>
+bool migrateSettings(gyvertwink::FlashSlots& slots, void (*migrate)(const Payload&, Preferences&)) {
+    // Legacy layouts are only needed at boot. Keep their payload and scratch
+    // record off the SDK stack and release the memory before starting Wi-Fi.
+    struct MigrationBuffer {
+        Payload source;
+        gyvertwink::JournalRecord<Payload> record;
+    };
+    auto* migration = new (std::nothrow) MigrationBuffer;
+    if (!migration) return false;
+    gyvertwink::Journal<Payload, gyvertwink::FlashSlots, Schema> old(slots);
+    const bool found = old.load(migration->source, migration->record);
+    if (found) migrate(migration->source, config);
+    delete migration;
+    return found;
+}
 
-// The ESP8266 continuation stack is shared with the SDK and network call chain.
 void __attribute__((noinline)) restoreSettings() {
     if (journal.load(config) && gyvertwink::valid(config)) return;
     new (&config) Preferences;
-    static gyvertwink::PreferencesV3 previousV3;
-    gyvertwink::Journal<gyvertwink::PreferencesV3, gyvertwink::FlashSlots, 3> oldV3(flashV3);
-    if (oldV3.load(previousV3)) {
-        gyvertwink::migrateV3(previousV3, config);
+    if (migrateSettings<gyvertwink::PreferencesV3, 3>(flashV3, gyvertwink::migrateV3)) {
         if (gyvertwink::valid(config)) {
             markChanged(millis());
             return;
         }
         new (&config) Preferences;
     }
-    // Allocate the old layout only during boot and keep it off the SDK stack.
-    struct MigrationBuffer {
-        gyvertwink::Preferences052 source;
-        gyvertwink::JournalRecord<gyvertwink::Preferences052> record;
-    };
-    auto* migration = new (std::nothrow) MigrationBuffer;
-    if (!migration) return;
-    gyvertwink::Journal<gyvertwink::Preferences052, gyvertwink::FlashSlots, 2> old052(flash052);
-    const bool has052 = old052.load(migration->source, migration->record);
-    if (has052) gyvertwink::migrate052(migration->source, config);
-    delete migration;
-    if (has052 && gyvertwink::valid(config)) {
-        markChanged(millis());
-        return;
+    if (migrateSettings<gyvertwink::Preferences052, 2>(flash052, gyvertwink::migrate052)) {
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
     }
-    if (has052) new (&config) Preferences;
-    static gyvertwink::Preferences044 previous;
-    gyvertwink::Journal<gyvertwink::Preferences044, gyvertwink::FlashSlots> old044(flash044);
-    if (old044.load(previous)) {
-        gyvertwink::migrate044(previous, config);
-    } else {
-        static gyvertwink::LegacyPreferences legacy;
-        gyvertwink::Journal<gyvertwink::LegacyPreferences, gyvertwink::FlashSlots> oldJournal(legacyFlash);
-        if (!oldJournal.load(legacy)) return;
-        gyvertwink::migrate(legacy, config);
-    }
+    if (!migrateSettings(flash044, gyvertwink::migrate044) &&
+        !migrateSettings(legacyFlash, gyvertwink::migrate)) return;
     if (!gyvertwink::valid(config)) new (&config) Preferences;
     else markChanged(millis());
 }
+}  // namespace
 
 void setup() {
 #if defined(GT_SETUP_TRACE) || defined(GT_FPS_BENCHMARK) || defined(GT_SNOW_LANDING_TRACE)
