@@ -62,6 +62,47 @@ void motionScenarios() {
     for(uint32_t step=1;step<=3000;++step)
         multiple.update(options,uint32_t(0xfffffff0UL+step*20U),[](uint8_t,float,uint8_t,uint8_t,uint32_t){});
     assert(multiple.meetings>100);
+
+    gt_moving::Motion exact;
+    gt_moving::MotionSpec pair;
+    pair.period=100; pair.speed[0]=pair.speed[1]=50;
+    pair.interaction=1;
+    exact.reset(pair,0);
+    unsigned bounces=0;
+    for(uint32_t now=20;now<=1000;now+=20)exact.update(pair,now,
+        [&](uint8_t selected,float contact,uint8_t,uint8_t,uint32_t) {
+            assert(selected==1 && std::fabs(contact-49.5f)<0.01f); ++bounces;
+        });
+    assert(bounces==1 && exact.direction[0][0]==-1 && exact.direction[1][0]==1);
+    assert(std::fabs(exact.position[0][0]-49.0f)<0.01f);
+    assert(std::fabs(exact.position[1][0]-50.0f)<0.01f);
+    pair.interaction=2; pair.explosion.durationMs=300; pair.explosion.pauseMs=100;
+    exact.reset(pair,0);
+    for(uint32_t now=20;now<=1000;now+=20)exact.update(pair,now,[](uint8_t,float,uint8_t,uint8_t,uint32_t){});
+    assert(exact.paused);
+    const float stopped=exact.position[0][0];
+    const uint32_t stoppedClock=exact.motionMs;
+    for(uint32_t now=1020;now<1400;now+=20) {
+        exact.update(pair,now,[](uint8_t,float,uint8_t,uint8_t,uint32_t){});
+        assert(exact.paused && exact.position[0][0]==stopped && exact.motionMs==stoppedClock);
+    }
+    exact.update(pair,1420,[](uint8_t,float,uint8_t,uint8_t,uint32_t){});
+    assert(!exact.paused && exact.position[0][0]!=stopped);
+    pair.explosion.pauseAll=false;
+    exact.reset(pair,0);
+    for(uint32_t now=20;now<=1100;now+=20)exact.update(pair,now,[](uint8_t,float,uint8_t,uint8_t,uint32_t){});
+    assert(!exact.paused && exact.motionMs==1100 && exact.explosions==1);
+
+    pair.interaction=3; pair.randomMask=7;
+    unsigned chosen=0;
+    exact.reset(pair,0);
+    for(uint32_t now=20;now<=120000;now+=20) {
+        const auto before=exact.meetings;
+        unsigned emitted=0;
+        exact.update(pair,now,[&](uint8_t action,float,uint8_t,uint8_t,uint32_t){chosen|=1U<<action;++emitted;});
+        if(exact.meetings>before && !emitted)chosen|=1;
+    }
+    assert(chosen==7);
 }
 void cableScenarios() {
     gt_snake::Renderer<count> snake;
