@@ -3,6 +3,9 @@
 ## Firmware 0.5.8
 
 - Release legacy journal migration buffers before starting Wi-Fi. On the 395-LED ESP8266, this frees RAM needed to serve the effects catalog and export the 3D map.
+- Private build uses 62,540 bytes of static RAM, down from 68,684 in 0.5.7. Image size is 400,544 bytes.
+- Hardware verification on 2026-11-29 installed 0.5.7 over OTA and confirmed the version and retained playlists, schedule, library and all ten existing effect preset banks. The effects endpoint then timed out and map export returned incomplete data. A complete 395-LED 3D export remains in the private pre-update backup.
+- Installation of 0.5.8 is pending. The running 0.5.7 accepted OTA begin but rejected or disconnected on the first 1,024-byte block. Incomplete sessions were cancelled. USB recovery requires access to the controller's serial port. Runtime verification of the memory fix remains pending.
 
 ## Firmware 0.5.7
 
