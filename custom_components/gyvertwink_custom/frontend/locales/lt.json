@@ -468,5 +468,20 @@
   "advanced.stepMotion.name": "Šuolinis judėjimas",
   "advanced.stepMotion.help": "LED juda žingsniais, o ne sklandžiai.",
   "advanced.rainbow.name": "Vaivorykštės spalvos",
-  "advanced.rainbow.help": "Spirale teka vaivorykštės spalvų paletė."
+  "advanced.rainbow.help": "Spirale teka vaivorykštės spalvų paletė.",
+  "advanced.spacing.name": "Atstumas tarp spiralių (%)",
+  "advanced.spacing.help": "Kampinis atstumas tarp juostų. 0 paskirsto jas tolygiai.",
+  "advanced.crossing.name": "Juostų susikirtimas",
+  "advanced.crossing.help": "Pasirinkite juostos pirmenybę arba spalvų maišymą susikirtimuose.",
+  "advanced.trailBrightness.name": "Pėdsako ryškumas (%)",
+  "advanced.trailBrightness.help": "Pėdsako ryškumas judančios atkarpos atžvilgiu.",
+  "advanced.pauseOnCollision.name": "Sustabdyti srautus fejerverko metu",
+  "advanced.pauseOnCollision.help": "Sustabdo abi spirales sprogimo metu, paskui tęsia judėjimą.",
+  "advanced.mode.crossNearest": "Artimiausia juosta",
+  "advanced.mode.crossFirst": "Pirmos juostos pirmenybė",
+  "advanced.mode.crossSecond": "Antros juostos pirmenybė",
+  "advanced.mode.crossBlend": "Maišyti spalvas",
+  "advanced.colorCycleError": "Pasirinkite 4, 6 arba 8 spalvas. Kiekviena nauja pora turi skirtis nuo ankstesnės pagal pasirinktą kontrastą.",
+  "advanced.cycleSeconds": "Ciklas per {seconds} s",
+  "advanced.motionStopped": "Judėjimas sustabdytas"
 }

@@ -468,5 +468,20 @@
   "advanced.stepMotion.name": "Stepped motion",
   "advanced.stepMotion.help": "Move in discrete LED-like steps instead of smooth motion.",
   "advanced.rainbow.name": "Rainbow colors",
-  "advanced.rainbow.help": "Animate a flowing rainbow palette along the helices."
+  "advanced.rainbow.help": "Animate a flowing rainbow palette along the helices.",
+  "advanced.spacing.name": "Ribbon spacing (%)",
+  "advanced.spacing.help": "Angular spacing between ribbons. 0 distributes them evenly.",
+  "advanced.crossing.name": "Ribbon crossings",
+  "advanced.crossing.help": "Choose ribbon priority or blend colors at intersections.",
+  "advanced.trailBrightness.name": "Trail brightness (%)",
+  "advanced.trailBrightness.help": "Trail brightness relative to the moving segment.",
+  "advanced.pauseOnCollision.name": "Pause all streams during fireworks",
+  "advanced.pauseOnCollision.help": "Freeze both spirals during the burst, then resume movement.",
+  "advanced.mode.crossNearest": "Nearest ribbon",
+  "advanced.mode.crossFirst": "First ribbon priority",
+  "advanced.mode.crossSecond": "Second ribbon priority",
+  "advanced.mode.crossBlend": "Blend colors",
+  "advanced.colorCycleError": "Choose 4, 6 or 8 recolor colors. Each new pair must differ from the previous pair by the selected contrast.",
+  "advanced.cycleSeconds": "Cycle in {seconds} s",
+  "advanced.motionStopped": "Motion stopped"
 }

@@ -468,5 +468,20 @@
   "advanced.stepMotion.name": "Движение рывками",
   "advanced.stepMotion.help": "Переключать светодиоды ступенчато, без плавного перемещения.",
   "advanced.rainbow.name": "Радужные цвета",
-  "advanced.rainbow.help": "Плавная радужная палитра движется по спиралям."
+  "advanced.rainbow.help": "Плавная радужная палитра движется по спиралям.",
+  "advanced.spacing.name": "Расстояние между спиралями (%)",
+  "advanced.spacing.help": "Угловой шаг между световыми дорожками. 0 распределяет их равномерно.",
+  "advanced.crossing.name": "Перекрещивание лент",
+  "advanced.crossing.help": "Выберите приоритет ленты или смешение цветов в местах пересечения.",
+  "advanced.trailBrightness.name": "Яркость следа (%)",
+  "advanced.trailBrightness.help": "Яркость следа относительно движущегося отрезка.",
+  "advanced.pauseOnCollision.name": "Пауза всех потоков при салюте",
+  "advanced.pauseOnCollision.help": "Останавливает обе спирали на время взрыва, затем продолжает движение.",
+  "advanced.mode.crossNearest": "Ближайшая лента",
+  "advanced.mode.crossFirst": "Приоритет первой",
+  "advanced.mode.crossSecond": "Приоритет второй",
+  "advanced.mode.crossBlend": "Смешение цветов",
+  "advanced.colorCycleError": "Для перекраски задайте 4, 6 или 8 цветов. Каждая новая пара должна отличаться от предыдущей с выбранным контрастом.",
+  "advanced.cycleSeconds": "Обход за {seconds} с",
+  "advanced.motionStopped": "Движение остановлено"
 }

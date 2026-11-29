@@ -57,6 +57,22 @@ int main() {
         o.count=count;
         assert(engine.draw(points,N,6500,o,leds));
     }
+    o.mode=1;
+    o.finish=0;
+    o.rotationSpeed=50;
+    assert(engine.draw(points,N,1234,o,leds));
+    gt_three::Rgb firstFrame[N];
+    for(uint16_t i=0;i<N;++i)firstFrame[i]=leds[i];
+    assert(engine.draw(points,N,4567,o,leds));
+    bool changed=false;
+    for(uint16_t i=0;i<N;++i)
+        if(firstFrame[i].r!=leds[i].r || firstFrame[i].g!=leds[i].g || firstFrame[i].b!=leds[i].b)changed=true;
+    assert(changed); // Whole helix rotates independently of hidden paint completion controls.
+    o.rotationSpeed=0;
+    assert(engine.draw(points,N,1234,o,leds));
+    for(uint16_t i=0;i<N;++i)firstFrame[i]=leds[i];
+    assert(engine.draw(points,N,4567,o,leds));
+    for(uint16_t i=0;i<N;++i)assert(firstFrame[i].r==leds[i].r && firstFrame[i].g==leds[i].g && firstFrame[i].b==leds[i].b);
     Point flat[N];
     for (auto& p:flat) p={128,128,128};
     assert(!engine.reset(flat,N,0));

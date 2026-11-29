@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.11";
+constexpr char version[] = "0.5.12";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -78,17 +78,19 @@ gyvertwink::FlashSlots legacyFlash(GT_AUTONOMY_FLASH_ADDRESS);
 gyvertwink::FlashSlots flash044(0x302000UL);
 gyvertwink::FlashSlots flash052(0x306000UL);
 gyvertwink::FlashSlots flashV3(gyvertwink::settingsV3Address);
-gyvertwink::FlashSlots flash(gyvertwink::settingsV4Address);
+gyvertwink::FlashSlots flashV4(gyvertwink::settingsV4Address);
+gyvertwink::FlashSlots flash(gyvertwink::settingsV5Address);
 gyvertwink::FlashSlots mapFlash(0x304000UL);
 #else
 gyvertwink::FlashSlots legacyFlash(0);
 gyvertwink::FlashSlots flash044(0);
 gyvertwink::FlashSlots flash052(0);
 gyvertwink::FlashSlots flashV3(0);
+gyvertwink::FlashSlots flashV4(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
 #endif
-gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 4> journal(flash);
+gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 5> journal(flash);
 static_assert(sizeof(gyvertwink::JournalRecord<Preferences>) <= 4096, "Settings record exceeds one Flash sector");
 using Geometry = gyvertwink::SpatialMap<GT_LED_COUNT>;
 Geometry geometry;
@@ -667,14 +669,33 @@ void libraryCommand(bool replace) {
 }
 
 template<typename Bank>
+void loadPreviousPresets(Bank&) {}
+
+void loadPreviousPresets(gyvertwink::SpiralPresetBank& bank) {
+    struct Buffer {
+        gyvertwink::SpiralPresetBankV4 bank;
+        gyvertwink::JournalRecord<gyvertwink::SpiralPresetBankV4> record;
+    };
+    auto* previous = new (std::nothrow) Buffer;
+    if (!previous) return;
+    gyvertwink::FlashSlots slots(gyvertwink::effectPresetAddress +
+                               uint8_t(Effect::Spiral) * gyvertwink::effectPresetStride);
+    gyvertwink::Journal<gyvertwink::SpiralPresetBankV4, gyvertwink::FlashSlots> old(slots);
+    if (old.load(previous->bank, previous->record)) gyvertwink::migrateSpiralPresets(previous->bank, bank);
+    delete previous;
+}
+
+template<typename Bank, uint32_t Schema = 1>
 void effectPresetBankCommand(Effect effect, bool write) {
-    gyvertwink::FlashSlots storage(gyvertwink::effectPresetAddress + uint8_t(effect)*gyvertwink::effectPresetStride);
-    gyvertwink::Journal<Bank, gyvertwink::FlashSlots> journal(storage);
+    gyvertwink::FlashSlots storage(effect == Effect::Spiral ? gyvertwink::spiralPresetsV5Address :
+                                  gyvertwink::effectPresetAddress + uint8_t(effect)*gyvertwink::effectPresetStride);
+    gyvertwink::Journal<Bank, gyvertwink::FlashSlots, Schema> journal(storage);
     static Bank bank;
     const bool saved = journal.load(bank);
     if (!saved) {
         for (auto& slot : bank.slots) slot = typename Bank::Entry{};
         gyvertwink::importLegacyPresets(config, effect, bank);
+        loadPreviousPresets(bank);
     }
     if (write) {
         if (!journal.writable()) return sendError(409, "preset_storage_unavailable");
@@ -713,7 +734,7 @@ void effectPresetCommand(bool write) {
     Effect effect;
     if (!gyvertwink::readEffect(server.arg("effect"), effect)) return sendError(400, "invalid_effect");
     if (effect == Effect::Fire) effectPresetBankCommand<gyvertwink::FirePresetBank>(effect, write);
-    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank>(effect, write);
+    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank, 2>(effect, write);
     else effectPresetBankCommand<gyvertwink::EffectPresetBank>(effect, write);
 }
 
@@ -957,6 +978,13 @@ bool migrateSettings(gyvertwink::FlashSlots& slots, void (*migrate)(const Payloa
 void __attribute__((noinline)) restoreSettings() {
     if (journal.load(config) && gyvertwink::valid(config)) return;
     new (&config) Preferences;
+    if (migrateSettings<gyvertwink::PreferencesV4, 4>(flashV4, gyvertwink::migrateV4)) {
+        if (gyvertwink::valid(config)) {
+            markChanged(millis());
+            return;
+        }
+        new (&config) Preferences;
+    }
     if (migrateSettings<gyvertwink::PreferencesV3, 3>(flashV3, gyvertwink::migrateV3)) {
         if (gyvertwink::valid(config)) {
             markChanged(millis());

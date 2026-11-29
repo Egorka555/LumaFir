@@ -1,4 +1,4 @@
-import { help } from "./i18n.mjs?v=0.7.0";
+import { help } from "./i18n.mjs?v=0.7.1";
 import { linkRange } from "./range.mjs";
 
 function action(key, parent, t, run) {

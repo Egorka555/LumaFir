@@ -148,6 +148,13 @@ struct AdvancedOptionsV3 {
     gt_three::SnowOptions snow;
     gt_fire::Options fire;
 };
+struct AdvancedOptionsV4 {
+    gt_three::RingOptions ring;
+    gt_three::PaintOptions paint;
+    gt_three::SnowOptions snow;
+    gt_fire::Options fire;
+    gt_spiral::OptionsV4 spiral;
+};
 struct AdvancedOptions {
     gt_three::RingOptions ring;
     gt_three::PaintOptions paint;
@@ -176,6 +183,7 @@ struct PreferencesFor {
 };
 using Preferences052 = PreferencesFor<9, AdvancedOptions052>;
 using PreferencesV3 = PreferencesFor<10, AdvancedOptionsV3>;
+using PreferencesV4 = PreferencesFor<11, AdvancedOptionsV4>;
 using Preferences = PreferencesFor<effectCount, AdvancedOptions>;
 static_assert(sizeof(AdvancedOptions052) == 68 && sizeof(Preferences052) == 1476 &&
               offsetof(Preferences052, favorites) == 998 && offsetof(Preferences052, advanced) == 1000,
@@ -187,6 +195,26 @@ inline AdvancedOptions expandOptions(const AdvancedOptions052& source) {
 
 inline AdvancedOptions052 legacyOptions(const AdvancedOptions& source) {
     return {source.ring, source.paint, source.snow};
+}
+
+inline void migrateV4(const PreferencesV4& source, Preferences& target) {
+    target.light = source.light;
+    memcpy(target.settings, source.settings, sizeof(source.settings));
+    memcpy(target.playlists, source.playlists, sizeof(source.playlists));
+    target.schedule = source.schedule;
+    memcpy(target.wifiSsid, source.wifiSsid, sizeof(source.wifiSsid));
+    memcpy(target.wifiPassword, source.wifiPassword, sizeof(source.wifiPassword));
+    target.active = source.active;
+    target.paused = source.paused;
+    memcpy(target.palettes, source.palettes, sizeof(source.palettes));
+    memcpy(target.presets, source.presets, sizeof(source.presets));
+    target.favorites = source.favorites;
+    target.advanced.ring = source.advanced.ring;
+    target.advanced.paint = source.advanced.paint;
+    target.advanced.snow = source.advanced.snow;
+    target.advanced.fire = source.advanced.fire;
+    gt_spiral::migrateOptionsV4(source.advanced.spiral, target.advanced.spiral);
+    memcpy(target.presetOptions, source.presetOptions, sizeof(source.presetOptions));
 }
 
 inline void migrateV3(const PreferencesV3& source, Preferences& target) {

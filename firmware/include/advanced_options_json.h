@@ -162,7 +162,12 @@ bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
                    visit.flag("symmetric", o.symmetric) &&
                    visit.flag("topIsLowY", o.topIsLowY) &&
                    visit.flag("reverseRotation", o.reverseRotation) &&
-                   visit.flag("autoColors", o.autoColors);
+                   visit.flag("autoColors", o.autoColors) &&
+                   visit.number("spacing", o.spacing, 0, 100) &&
+                   visit.number("crossing", o.crossing, 0, 3) &&
+                   visit.number("contrast", o.contrast, 0, 100) &&
+                   visit.number("trailBrightness", o.trailBrightness, 0, 100) &&
+                   visit.flag("pauseOnCollision", o.pauseOnCollision);
         }
         default:
             return false;
@@ -173,6 +178,7 @@ inline bool readAdvanced(JsonObjectConst input, Effect effect, AdvancedOptions& 
     if (input.isNull()) return false;
     OptionsReader reader(input);
     if (!visitAdvanced(effect, options, reader)) return false;
+    if (effect == Effect::Spiral && !gt_spiral::validColorCycle(options.spiral)) return false;
     if (effect == Effect::Fire && !input["sparks"].isUnbound()) {
         uint8_t sparks = 0;
         if (!reader.number("sparks", sparks, 0, gt_fire::maxSparks)) return false;

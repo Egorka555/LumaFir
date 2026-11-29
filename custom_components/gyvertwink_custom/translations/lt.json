@@ -6,7 +6,17 @@
         "state_attributes": {
           "last_confirmed_effect": {
             "state": {
-              "Fire": "Ugnis"
+              "Solid": "Vientisa šviesa",
+              "Rainbow": "Vaivorykštė",
+              "Diagonal gradient": "Įstrižasis gradientas",
+              "Perlin noise": "Perlino triukšmas",
+              "Depth wave": "Gylio banga",
+              "Twinkle": "Mirgėjimas",
+              "Ring": "Žiedas",
+              "Paint": "Spalvinimas",
+              "Snowfall": "Sningant",
+              "Fire": "Ugnis",
+              "3D Spiral": "3D spiralė"
             }
           }
         }
@@ -17,7 +27,17 @@
         "state_attributes": {
           "effect": {
             "state": {
-              "Fire": "Ugnis"
+              "Solid": "Vientisa šviesa",
+              "Rainbow": "Vaivorykštė",
+              "Diagonal gradient": "Įstrižasis gradientas",
+              "Perlin noise": "Perlino triukšmas",
+              "Depth wave": "Gylio banga",
+              "Twinkle": "Mirgėjimas",
+              "Ring": "Žiedas",
+              "Paint": "Spalvinimas",
+              "Snowfall": "Sningant",
+              "Fire": "Ugnis",
+              "3D Spiral": "3D spiralė"
             }
           }
         }

@@ -24,6 +24,10 @@ struct FireEffectPreset {
     void apply(const AdvancedOptions& source) { options = source.fire; }
 };
 
+struct SpiralEffectPresetV4 {
+    Preset value;
+    gt_spiral::OptionsV4 options;
+};
 struct SpiralEffectPreset {
     Preset value;
     gt_spiral::Options options;
@@ -43,6 +47,14 @@ struct PresetBankFor {
 using EffectPresetBank = PresetBankFor<EffectPreset>;
 using FirePresetBank = PresetBankFor<FireEffectPreset>;
 using SpiralPresetBank = PresetBankFor<SpiralEffectPreset>;
+using SpiralPresetBankV4 = PresetBankFor<SpiralEffectPresetV4>;
+
+inline void migrateSpiralPresets(const SpiralPresetBankV4& source, SpiralPresetBank& target) {
+    for (uint8_t i = 0; i < effectPresetSlots; ++i) {
+        target.slots[i].value = source.slots[i].value;
+        gt_spiral::migrateOptionsV4(source.slots[i].options, target.slots[i].options);
+    }
+}
 static_assert(sizeof(JournalRecord<EffectPresetBank>) == 996, "Existing preset banks must retain their layout");
 static_assert(sizeof(JournalRecord<FirePresetBank>) <= 4096, "Fire preset bank exceeds Flash sector");
 static_assert(sizeof(JournalRecord<SpiralPresetBank>) <= 4096, "Spiral preset bank exceeds Flash sector");

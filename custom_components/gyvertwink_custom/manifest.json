@@ -14,7 +14,7 @@
   "requirements": [
     "numpy==2.3.2"
   ],
-  "version": "0.7.0",
+  "version": "0.7.1",
   "documentation": "https://github.com/Egorka555/LumaFir",
   "issue_tracker": "https://github.com/Egorka555/LumaFir/issues"
 }
