@@ -6,7 +6,8 @@
 #include "light_state.h"
 #include "weekly_schedule.h"
 #include "fire_render.h"
-#include "spiral_3d.h"
+#include "spatial_spiral.h"
+#include "snake.h"
 
 namespace gyvertwink {
 // 100% matches GyverTwink's 12 phase steps per 30 ms.
@@ -155,12 +156,20 @@ struct AdvancedOptionsV4 {
     gt_fire::Options fire;
     gt_spiral::OptionsV4 spiral;
 };
+struct AdvancedOptionsV5 {
+    gt_three::RingOptions ring;
+    gt_three::PaintOptions paint;
+    gt_three::SnowOptions snow;
+    gt_fire::Options fire;
+    gt_spiral::OptionsV5 spiral;
+};
 struct AdvancedOptions {
     gt_three::RingOptions ring;
     gt_three::PaintOptions paint;
     gt_three::SnowOptions snow;
     gt_fire::Options fire;
     gt_spiral::Options spiral;
+    gt_snake::Options snake;
 };
 
 template<uint8_t Effects, typename Options>
@@ -184,17 +193,40 @@ struct PreferencesFor {
 using Preferences052 = PreferencesFor<9, AdvancedOptions052>;
 using PreferencesV3 = PreferencesFor<10, AdvancedOptionsV3>;
 using PreferencesV4 = PreferencesFor<11, AdvancedOptionsV4>;
+using PreferencesV5 = PreferencesFor<11, AdvancedOptionsV5>;
 using Preferences = PreferencesFor<effectCount, AdvancedOptions>;
 static_assert(sizeof(AdvancedOptions052) == 68 && sizeof(Preferences052) == 1476 &&
               offsetof(Preferences052, favorites) == 998 && offsetof(Preferences052, advanced) == 1000,
               "ESP8266 0.5.2 journal layout changed");
 
 inline AdvancedOptions expandOptions(const AdvancedOptions052& source) {
-    return {source.ring, source.paint, source.snow, gt_fire::Options{}, gt_spiral::Options{}};
+    return {source.ring, source.paint, source.snow, gt_fire::Options{}, gt_spiral::Options{}, gt_snake::Options{}};
 }
 
 inline AdvancedOptions052 legacyOptions(const AdvancedOptions& source) {
     return {source.ring, source.paint, source.snow};
+}
+
+inline void migrateV5(const PreferencesV5& source, Preferences& target) {
+    target.light = source.light;
+    memcpy(target.settings, source.settings, sizeof(source.settings));
+    memcpy(target.playlists, source.playlists, sizeof(source.playlists));
+    target.schedule = source.schedule;
+    memcpy(target.wifiSsid, source.wifiSsid, sizeof(source.wifiSsid));
+    memcpy(target.wifiPassword, source.wifiPassword, sizeof(source.wifiPassword));
+    target.active = source.active;
+    target.paused = source.paused;
+    memcpy(target.palettes, source.palettes, sizeof(source.palettes));
+    memcpy(target.presets, source.presets, sizeof(source.presets));
+    target.favorites = source.favorites;
+    target.advanced.ring = source.advanced.ring;
+    target.advanced.paint = source.advanced.paint;
+    target.advanced.snow = source.advanced.snow;
+    target.advanced.fire = source.advanced.fire;
+    gt_spiral::migrateOptionsV5(source.advanced.spiral, target.advanced.spiral);
+    target.advanced.spiral.travelSpeed = gt_spiral::legacySpeed(source.settings[10].speed);
+    target.advanced.spiral.reverseDirection = source.settings[10].reverse;
+    memcpy(target.presetOptions, source.presetOptions, sizeof(source.presetOptions));
 }
 
 inline void migrateV4(const PreferencesV4& source, Preferences& target) {
@@ -214,6 +246,8 @@ inline void migrateV4(const PreferencesV4& source, Preferences& target) {
     target.advanced.snow = source.advanced.snow;
     target.advanced.fire = source.advanced.fire;
     gt_spiral::migrateOptionsV4(source.advanced.spiral, target.advanced.spiral);
+    target.advanced.spiral.travelSpeed = gt_spiral::legacySpeed(source.settings[10].speed);
+    target.advanced.spiral.reverseDirection = source.settings[10].reverse;
     memcpy(target.presetOptions, source.presetOptions, sizeof(source.presetOptions));
 }
 
@@ -230,7 +264,7 @@ inline void migrateV3(const PreferencesV3& source, Preferences& target) {
     memcpy(target.presets, source.presets, sizeof(source.presets));
     target.favorites = source.favorites;
     target.advanced = {source.advanced.ring, source.advanced.paint,
-                       source.advanced.snow, source.advanced.fire, gt_spiral::Options{}};
+                       source.advanced.snow, source.advanced.fire, gt_spiral::Options{}, gt_snake::Options{}};
     memcpy(target.presetOptions, source.presetOptions, sizeof(source.presetOptions));
 }
 inline void migrate052(const Preferences052& source, Preferences& target) {

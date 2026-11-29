@@ -3,8 +3,15 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <new>
 
 namespace gyvertwink {
+inline void* journalScratch() {
+    // Foreground journal operations are synchronous and never nest. Reuse one
+    // Flash-sector buffer instead of retaining one scratch record per payload.
+    alignas(16) static uint8_t buffer[4096];
+    return buffer;
+}
 enum class SlotState { Empty, Valid, Incomplete, Foreign };
 
 inline uint32_t checksum(const uint8_t* bytes, size_t size) {
@@ -81,8 +88,9 @@ public:
 private:
     // Each journal operation runs synchronously. Large Flash records stay off the ESP stack.
     static Record& scratch() {
-        static Record record;
-        return record;
+        static_assert(sizeof(Record) <= 4096, "Journal record exceeds the shared Flash-sector buffer");
+        static_assert(alignof(Record) <= 16, "Unsupported journal payload alignment");
+        return *new (journalScratch()) Record;
     }
 
     static uint32_t recordChecksum(const Record& record) {

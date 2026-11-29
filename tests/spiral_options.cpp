@@ -29,6 +29,9 @@ int main() {
     assert(decoded.spiral.turns==8 && decoded.spiral.mode==3);
     assert(decoded.spiral.finish==4 && decoded.spiral.autoColors);
     assert(decoded.spiral.first.r==255 && decoded.spiral.second.g==0);
+    document["second"]=document["first"];
+    assert(!readAdvanced(document.as<ArduinoJson::JsonObjectConst>(),Effect::Spiral,decoded,updated));
+    document["second"]=0xff0000UL;
 
     document["finish"]=5; // invalid, only five modes (0..4)
     assert(!readAdvanced(document.as<ArduinoJson::JsonObjectConst>(),Effect::Spiral,decoded,updated));
@@ -60,7 +63,7 @@ int main() {
     migrateV3(legacy,next);
     assert(next.light.on && next.light.brightness==77);
     assert(next.settings[static_cast<uint8_t>(Effect::Fire)].speed==61);
-    assert(next.advanced.spiral.holdSeconds==15);
+    assert(next.advanced.spiral.holdSeconds==5);
     assert(next.settings[static_cast<uint8_t>(Effect::Spiral)].speed==50);
     static_assert(sizeof(PreferencesV4) == 1548, "Installed V4 settings layout changed");
     static_assert(sizeof(SpiralPresetBankV4) == 910, "Installed spiral preset layout changed");
@@ -70,22 +73,22 @@ int main() {
     v4.advanced.spiral.holdSeconds=23;
     migrateV4(v4,next);
     assert(next.light.brightness==91 && next.advanced.spiral.widthSecond==73);
-    assert(next.advanced.spiral.holdSeconds==23 && next.advanced.spiral.pauseOnCollision);
+    assert(next.advanced.spiral.holdSeconds==23 && next.advanced.spiral.explosion.pauseAll);
     SpiralPresetBankV4 oldBank;
     oldBank.slots[0].options.turns=11;
     migrateSpiralPresets(oldBank,bank);
-    assert(bank.slots[0].options.turns==11 && bank.slots[0].options.pauseOnCollision);
+    assert(bank.slots[0].options.turns==11 && bank.slots[0].options.explosion.pauseAll);
     document.clear();
     source.spiral.spacing=23;
     source.spiral.crossing=3;
     source.spiral.contrast=67;
     source.spiral.trailBrightness=44;
-    source.spiral.pauseOnCollision=false;
+    source.spiral.explosion.pauseAll=false;
     writeAdvanced(document.to<ArduinoJson::JsonObject>(),Effect::Spiral,source,settings);
     assert(readAdvanced(document.as<ArduinoJson::JsonObjectConst>(),Effect::Spiral,decoded,updated));
     assert(decoded.spiral.spacing==23 && decoded.spiral.crossing==3);
     assert(decoded.spiral.contrast==67 && decoded.spiral.trailBrightness==44);
-    assert(!decoded.spiral.pauseOnCollision);
+    assert(!decoded.spiral.explosion.pauseAll);
     document["autoColors"]=false;
     document["contrast"]=40;
     assert(readAdvanced(document.as<ArduinoJson::JsonObjectConst>(),Effect::Spiral,decoded,updated));

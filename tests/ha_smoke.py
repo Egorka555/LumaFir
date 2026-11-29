@@ -40,6 +40,8 @@ async def smoke(config_dir: str) -> None:
     advanced = False
     preview_base = {}
     preset_banks = {}
+    transfers = {}
+    transfer_ids = count(1)
     library = {"palettes": [None] * 4, "presets": [None] * 6, "favorites": []}
 
     async def api(request: web.Request) -> web.Response:
@@ -55,13 +57,13 @@ async def smoke(config_dir: str) -> None:
                 return web.json_response({
                     "api_version": 1, "playlists": True, "preview": True, "led_count": 3,
                     "firmware_version": "0.5.3" if advanced else "0.4.0", "effect_presets": advanced,
-                    "ota": False, "private_test_field": "excluded",
+                    "preset_transactions": advanced, "ota": False, "private_test_field": "excluded",
                 })
             case "effects":
                 if not advanced:
                     return web.json_response({"effects": ["solid", "rainbow"]})
-                ids = ["solid", "rainbow", "gradient", "noise", "depth_wave", "twinkle", "ring", "paint", "snowfall", "fire"]
-                spatial = {"depth_wave", "ring", "paint", "snowfall", "fire"}
+                ids = ["solid", "rainbow", "gradient", "noise", "depth_wave", "twinkle", "ring", "paint", "snowfall", "fire", "spiral", "snake"]
+                spatial = {"depth_wave", "ring", "paint", "snowfall", "fire", "spiral"}
                 return web.json_response({
                     "effects": ids,
                     "catalog": [{"id": effect, "ready": effect not in spatial or state.get("map_dimensions") == 3}
@@ -81,10 +83,24 @@ async def smoke(config_dir: str) -> None:
                         raise web.HTTPPreconditionFailed()
                     data = await request.json()
                     if "validate_palettes" in data:
-                        if any(slot and slot["settings"].get("speed", 0) > 100 for slot in data["slots"]):
+                        if any(slot and slot["settings"].get("speed", 0) > 100 for slot in (data["slots"] if "slots" in data else [data["validate_slot"]])):
                             raise web.HTTPBadRequest()
                         return web.json_response({"valid": True})
-                    if "slots" in data:
+                    operation = data.get("operation")
+                    if operation == "begin":
+                        transaction = next(transfer_ids)
+                        transfers[transaction] = (effect, json.loads(json.dumps(slots)), [None] * 10)
+                        return web.json_response({"transaction": transaction})
+                    if operation in ("stage", "commit"):
+                        active_effect, original, staged = transfers[data["transaction"]]
+                        assert active_effect == effect
+                        if operation == "stage":
+                            staged[data["slot"]] = data["preset"]
+                            return web.json_response({"valid": True})
+                        assert slots == original
+                        slots[:] = staged
+                        del transfers[data["transaction"]]
+                    elif "slots" in data:
                         slots[:] = data["slots"]
                     else:
                         i = data["slot"]
@@ -356,14 +372,14 @@ async def smoke(config_dir: str) -> None:
                     return await command(ws, "effects", operation, **kwargs)
 
                 installed = (await effect_operation("get"))["result"]
-                assert len(installed["catalog"]) == 10
+                assert len(installed["catalog"]) == 12
                 for spatial_id in ("depth_wave", "ring", "paint", "snowfall", "fire"):
                     assert not next(row for row in installed["catalog"] if row["id"] == spatial_id)["ready"]
                 marked = {**installed["library"], "favorites": ["twinkle", "snowfall"]}
                 assert (await effect_operation("restore", data=marked))["result"] == marked
                 backup = (await effect_operation("backup"))["result"]["library"]
                 assert {key: backup[key] for key in marked} == marked
-                assert len(backup["effect_presets"]) == 10
+                assert len(backup["effect_presets"]) == 12
                 assert all(slots == [None] * 10 for slots in backup["effect_presets"].values())
                 assert installed["effect_presets"]
                 def stored(name, rgb):
@@ -403,7 +419,7 @@ async def smoke(config_dir: str) -> None:
                 await coord.async_refresh()
                 state["map_dimensions"] = 3
                 await coord.async_refresh()
-                assert set(("Ring", "Paint", "Snowfall", "Fire")) <= set(hass.states.get(ENTITY).attributes["effect_list"])
+                assert set(("Ring", "Paint", "Snowfall", "Fire", "3D Spiral", "Snake")) <= set(hass.states.get(ENTITY).attributes["effect_list"])
                 for effect, options in (
                     ("ring", {"count": 3, "background": 0xFF0000, "ring": 0xFFFFFF}),
                     ("paint", {"colors": [0xFF0000, 0x00FF00, 0x0000FF], "holdSeconds": 60}),
@@ -429,6 +445,21 @@ async def smoke(config_dir: str) -> None:
                     assert repeated["result"]["speed"] == 90 and repeated["result"]["scale"] == scale
                     restored = (await effect_operation("cancel"))["result"]
                     assert not restored["preview"] and restored["effect"] == "gradient"
+                for effect in ("snake", "spiral"):
+                    for mode in range(4):
+                        for finish in (range(5) if effect == "spiral" and mode == 3 else (0,)):
+                            options = {"mode": mode, "finish": finish, "holdSeconds": 0, "travelSpeed": 40} if effect == "spiral" else {
+                                "speed": 395, "length": 17, "secondEnabled": True, "interaction": mode, "boomSparks": 40}
+                            response = await effect_operation("preview", data={"effect": effect, "settings": {"options": options}})
+                            assert response["result"]["preview"] and response["result"]["options"] == options
+                            assert (await effect_operation("cancel"))["result"]["effect"] == "gradient"
+                    preset = {"name": effect, "settings": {"speed": 50, "palette": 0, "options": options}}
+                    bank = await effect_operation("preset_save", data={"effect": effect, "slot": 9, "expected": None, "preset": preset})
+                    assert bank["result"][9] == preset
+                    assert (await effect_operation("backup"))["result"]["library"]["effect_presets"][effect][9] == preset
+                playlist = [{"cues": [{"effect": "snake"}, {"effect": "spiral"}]}]
+                await control("set_playlists", playlists=playlist)
+                assert configured_playlists == playlist
                 fire = {"name": "Warm", "settings": {"speed": 20, "palette": 3, "scale": 7,
                         "options": {"height": 65, "intensity": 100, "flicker": 32, "sparks": 6}}}
                 bank = await effect_operation("preset_save", data={

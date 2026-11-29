@@ -12,6 +12,9 @@ constexpr uint32_t settingsV3Address = effectPresetAddress + 16U * effectPresetS
 constexpr uint32_t settingsV4Address = settingsV3Address + 0x2000UL;
 constexpr uint32_t settingsV5Address = settingsV4Address + 0x2000UL;
 constexpr uint32_t spiralPresetsV5Address = settingsV5Address + 0x2000UL;
+constexpr uint32_t settingsV6Address = 0x330000UL;
+constexpr uint32_t spiralPresetsV6Address = 0x332000UL;
+constexpr uint32_t snakePresetsAddress = 0x334000UL;
 static_assert(effectPresetAddress + effectCount * effectPresetStride <= settingsV3Address,
               "Preset journals overlap reserved system sectors");
 
@@ -52,6 +55,7 @@ private:
         const bool reserved = address_ == 0x300000UL || address_ == 0x302000UL ||
                               address_ == 0x304000UL || address_ == 0x306000UL || address_ == settingsV3Address || address_ == settingsV4Address ||
                               address_ == settingsV5Address || address_ == spiralPresetsV5Address ||
+                              address_ == settingsV6Address || address_ == spiralPresetsV6Address || address_ == snakePresetsAddress ||
                               (address_ >= effectPresetAddress &&
                                address_ < effectPresetAddress + effectCount * effectPresetStride &&
                                (address_ - effectPresetAddress) % effectPresetStride == 0);

@@ -102,6 +102,19 @@ struct OptionsReader {
 };
 
 template<typename Options, typename Handler>
+bool visitExplosion(Options& options, Handler& visit) {
+    return visit.color("boomColor", options.color) &&
+           visit.number("boomDurationMs", options.durationMs, 100, 10000) &&
+           visit.number("boomPauseMs", options.pauseMs, 0, 10000) &&
+           visit.number("boomIntensity", options.intensity, 0, 100) &&
+           visit.number("boomRadius", options.radius, 1, 100) &&
+           visit.number("boomSparks", options.sparks, 0, 40) &&
+           visit.number("boomSpeed", options.speed, 1, 100) &&
+           visit.number("boomFade", options.fade, 0, 100) &&
+           visit.flag("boomPauseAll", options.pauseAll) && visit.flag("boomSpatial", options.spatial);
+}
+
+template<typename Options, typename Handler>
 bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
     switch (effect) {
         case Effect::Ring: {
@@ -138,36 +151,46 @@ bool visitAdvanced(Effect effect, Options& options, Handler& visit) {
         case Effect::Spiral: {
             auto& o = options.spiral;
             return visit.color("first", o.first) && visit.color("second", o.second) &&
-                   visit.color("background", o.background) &&
-                   visit.colors("colors", o.colors, o.colorCount) &&
+                   visit.color("background", o.background) && visit.colors("colors", o.colors, o.colorCount) &&
                    visit.number("mode", o.mode, 0, 3) && visit.number("finish", o.finish, 0, 4) &&
                    visit.number("turns", o.turns, 1, 15) && visit.number("width", o.width, 1, 100) &&
                    visit.number("widthSecond", o.widthSecond, 1, 100) &&
-                   visit.number("length", o.length, 1, 100) &&
-                   visit.number("lengthSecond", o.lengthSecond, 1, 100) &&
-                   visit.number("count", o.count, 1, 5) &&
-                   visit.number("speedSecond", o.speedSecond, 0, 100) &&
-                   visit.number("rotationSpeed", o.rotationSpeed, 0, 100) &&
+                   visit.number("length", o.length, 1, 100) && visit.number("lengthSecond", o.lengthSecond, 1, 100) &&
+                   visit.number("count", o.count, 1, 5) && visit.number("countSecond", o.countSecond, 1, 5) &&
+                   visit.number("travelSpeed", o.travelSpeed, 0, 200) &&
+                   visit.number("travelSpeedSecond", o.travelSpeedSecond, 0, 200) &&
+                   visit.number("rotationRate", o.rotationRate, 0, 360) &&
+                   visit.number("clearMs", o.clearMs, 100, 3000) &&
                    visit.number("holdSeconds", o.holdSeconds, 0, 30) &&
                    visit.number("phaseOffset", o.phaseOffset, 0, 100) &&
-                   visit.number("collision", o.collision, 0, 3) &&
-                   visit.number("sparkCount", o.sparkCount, 0, 40) &&
-                   visit.number("sparkDuration", o.sparkDuration, 1, 100) &&
-                   visit.flag("smooth", o.smooth) &&
-                   visit.flag("stepMotion", o.stepMotion) &&
-                   visit.flag("rainbow", o.rainbow) &&
-                   visit.flag("trail", o.trail) &&
-                   visit.flag("secondEnabled", o.secondEnabled) &&
-                   visit.flag("synchronous", o.synchronous) &&
-                   visit.flag("symmetric", o.symmetric) &&
-                   visit.flag("topIsLowY", o.topIsLowY) &&
-                   visit.flag("reverseRotation", o.reverseRotation) &&
-                   visit.flag("autoColors", o.autoColors) &&
-                   visit.number("spacing", o.spacing, 0, 100) &&
-                   visit.number("crossing", o.crossing, 0, 3) &&
-                   visit.number("contrast", o.contrast, 0, 100) &&
+                   visit.number("interaction", o.interaction, 0, 3) && visit.number("randomMask", o.randomMask, 1, 7) &&
+                   visit.flag("smooth", o.smooth) && visit.flag("smoothSecond", o.smoothSecond) &&
+                   visit.flag("fadingTail", o.fadingTail) && visit.flag("fadingTailSecond", o.fadingTailSecond) &&
+                   visit.flag("stepMotion", o.stepMotion) && visit.flag("rainbow", o.rainbow) &&
+                   visit.flag("trail", o.trail) && visit.flag("secondEnabled", o.secondEnabled) &&
+                   visit.flag("synchronous", o.synchronous) && visit.flag("symmetric", o.symmetric) &&
+                   visit.flag("topIsLowY", o.topIsLowY) && visit.flag("reverseRotation", o.reverseRotation) &&
+                   visit.flag("reverseDirection", o.reverseDirection) && visit.flag("autoColors", o.autoColors) &&
+                   visit.number("spacing", o.spacing, 0, 100) && visit.number("spacingSecond", o.spacingSecond, 0, 100) &&
+                   visit.number("crossing", o.crossing, 0, 3) && visit.number("contrast", o.contrast, 0, 100) &&
                    visit.number("trailBrightness", o.trailBrightness, 0, 100) &&
-                   visit.flag("pauseOnCollision", o.pauseOnCollision);
+                   visit.number("backgroundBrightness", o.backgroundBrightness, 0, 100) &&
+                   visitExplosion(o.explosion, visit);
+        }
+        case Effect::Snake: {
+            auto& o = options.snake;
+            return visit.color("first", o.first) && visit.color("second", o.second) && visit.color("background", o.background) &&
+                   visit.number("length", o.length, 1, 395) && visit.number("lengthSecond", o.lengthSecond, 1, 395) &&
+                   visit.number("speed", o.speed, 0, 395) && visit.number("speedSecond", o.speedSecond, 0, 395) &&
+                   visit.number("spacing", o.spacing, 0, 395) && visit.number("spacingSecond", o.spacingSecond, 0, 395) &&
+                   visit.number("count", o.count, 1, 5) && visit.number("countSecond", o.countSecond, 1, 5) &&
+                   visit.number("colorMode", o.colorMode, 0, 2) && visit.number("colorModeSecond", o.colorModeSecond, 0, 2) &&
+                   visit.number("backgroundBrightness", o.backgroundBrightness, 0, 100) &&
+                   visit.number("interaction", o.interaction, 0, 3) && visit.number("randomMask", o.randomMask, 1, 7) &&
+                   visit.number("overlap", o.overlap, 0, 2) && visit.flag("reverse", o.reverse) &&
+                   visit.flag("smooth", o.smooth) && visit.flag("smoothSecond", o.smoothSecond) &&
+                   visit.flag("fadingTail", o.fadingTail) && visit.flag("fadingTailSecond", o.fadingTailSecond) &&
+                   visit.flag("secondEnabled", o.secondEnabled) && visitExplosion(o.explosion, visit);
         }
         default:
             return false;

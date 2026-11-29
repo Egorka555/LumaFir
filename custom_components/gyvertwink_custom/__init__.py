@@ -118,6 +118,7 @@ class Coordinator(DataUpdateCoordinator[State]):
             if not self._client.effect_presets_supported:
                 caps = await self._client.capabilities()
                 self._client.effect_presets_supported = caps.get("effect_presets") is True
+                self._client.preset_transactions = caps.get("preset_transactions") is True
             library = await self._client.effects_library(self._device_id)
             return {"catalog": catalog, "library": library,
                     "effect_presets": self._client.effect_presets_supported}

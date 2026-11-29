@@ -1,8 +1,8 @@
-import { help, helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.7.1";
+import { help, helpStyles, language, localize, localizedError, problem, translator } from "./i18n.mjs?v=0.8.0";
 import { linkRange, rangeStyles, syncRange } from "./range.mjs";
-import { commonFields, renderAdvanced } from "./advanced-options.mjs?v=0.7.1";
+import { commonFields, renderAdvanced } from "./advanced-options.mjs?v=0.8.0";
 
-const logo = new URL("./brand/lumafir-128.png?v=0.7.1", import.meta.url).href;
+const logo = new URL("./brand/lumafir-128.png?v=0.8.0", import.meta.url).href;
 const format = "gyvertwink-effects-library-v1";
 
 class EffectCatalog extends HTMLElement {
@@ -311,13 +311,6 @@ class EffectCatalog extends HTMLElement {
     this.advancedEditor = renderAdvanced(this.node("advanced"), this.effect,
       options ? structuredClone(options) : null, this.t, values => {
         if (this.effect !== "spiral") return;
-        for (const id of ["speed", "reverse"]) {
-          const input = this.node(id);
-          const container = input.closest(".gt-range") || input.closest("label");
-          container.hidden = values.mode === 1;
-          if (container.nextElementSibling?.classList.contains("gt-help"))
-            container.nextElementSibling.hidden = container.hidden;
-        }
         const label = this.node("color").closest("label");
         label.hidden = !values.rainbow || values.mode === 3;
         if (label.nextElementSibling?.classList.contains("gt-help"))
@@ -327,7 +320,7 @@ class EffectCatalog extends HTMLElement {
   updateSpeedTiming() {
     const output = this.node("speedTiming");
     if (!output) return;
-    output.hidden = this.effect !== "spiral";
+    output.hidden = true;
     const speed = this.node("speed").valueAsNumber;
     const seconds = Math.floor(450000000 / (10000 + 19 * speed * speed)) / 1000;
     output.textContent = speed ? this.t("advanced.cycleSeconds", {seconds: seconds.toFixed(1)}) : this.t("advanced.motionStopped");

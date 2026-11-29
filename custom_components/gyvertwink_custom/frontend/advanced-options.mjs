@@ -1,4 +1,4 @@
-import { help, localizedError } from "./i18n.mjs?v=0.7.1";
+import { help, localizedError } from "./i18n.mjs?v=0.8.0";
 import { linkRange } from "./range.mjs";
 
 const layouts = {
@@ -10,21 +10,31 @@ const layouts = {
     ["direction", ["down", "up", "alternate"]], ["border", ["flat", "wavy", "irregular"]],
     ["irregularity", 0, 100], ["softEdge", "checkbox"], ["blendWidth", 1, 100],
     ["contrast", 0, 100], ["holdSeconds", 0, 3600], ["topIsLowY", "checkbox"]],
+  snake: [["first", "color"], ["length", 1, 395], ["speed", 0, 395],
+    ["reverse", "checkbox"], ["smooth", "checkbox"], ["secondEnabled", "checkbox"],
+    ["count", 1, 5], ["spacing", 0, 395], ["colorMode", ["singleColor", "paletteColor", "automaticColor"]],
+    ["fadingTail", "checkbox"], ["background", "color"], ["backgroundBrightness", 0, 100],
+    ["second", "color"], ["lengthSecond", 1, 395], ["speedSecond", 0, 395],
+    ["countSecond", 1, 5], ["spacingSecond", 0, 395], ["smoothSecond", "checkbox"],
+    ["fadingTailSecond", "checkbox"], ["colorModeSecond", ["singleColor", "paletteColor", "automaticColor"]],
+    ["interaction", ["spiralPass", "spiralBounce", "spiralFireworks", "spiralRandom"]],
+    ["randomMask", "mask"], ["overlap", ["crossBlend", "crossFirst", "crossSecond"]]],
   spiral: [["mode", ["spiralSnake", "spiralWhole", "spiralOpposing", "spiralPaint"]],
+    ["first", "color"], ["turns", 1, 15], ["travelSpeed", 0, 200], ["width", 1, 100],
+    ["reverseDirection", "checkbox"], ["smooth", "checkbox"], ["secondEnabled", "checkbox"],
     ["finish", ["spiralStop", "spiralRotate", "spiralUnwind", "spiralForever", "spiralRecolor"]],
-    ["first", "color"], ["second", "color"], ["background", "color"],
-    ["turns", 1, 15], ["width", 1, 100], ["widthSecond", 1, 100], ["spacing", 0, 100],
-    ["length", 1, 100], ["lengthSecond", 1, 100], ["count", 1, 5],
-    ["speedSecond", 0, 100], ["rotationSpeed", 0, 100],
-    ["holdSeconds", 0, 30], ["phaseOffset", 0, 100],
-    ["collision", ["spiralPass", "spiralBounce", "spiralFireworks", "spiralRandom"]],
-    ["sparkCount", 0, 40], ["sparkDuration", 1, 100],
-    ["crossing", ["crossNearest", "crossFirst", "crossSecond", "crossBlend"]],
-    ["contrast", 0, 100], ["trailBrightness", 0, 100], ["pauseOnCollision", "checkbox"],
-    ["smooth", "checkbox"], ["stepMotion", "checkbox"], ["trail", "checkbox"],
-    ["rainbow", "checkbox"], ["secondEnabled", "checkbox"],
-    ["synchronous", "checkbox"], ["symmetric", "checkbox"],
-    ["topIsLowY", "checkbox"], ["reverseRotation", "checkbox"], ["autoColors", "checkbox"]],
+    ["holdSeconds", 0, 30], ["clearMs", 100, 3000],
+    ["length", 1, 100], ["count", 1, 5], ["spacing", 0, 100],
+    ["second", "color"], ["widthSecond", 1, 100], ["lengthSecond", 1, 100],
+    ["countSecond", 1, 5], ["spacingSecond", 0, 100], ["smoothSecond", "checkbox"],
+    ["synchronous", "checkbox"], ["travelSpeedSecond", 0, 200], ["symmetric", "checkbox"], ["phaseOffset", 0, 100],
+    ["rotationRate", 0, 360], ["reverseRotation", "checkbox"],
+    ["interaction", ["spiralPass", "spiralBounce", "spiralFireworks", "spiralRandom"]],
+    ["randomMask", "mask"], ["crossing", ["crossNearest", "crossFirst", "crossSecond", "crossBlend"]],
+    ["background", "color"], ["backgroundBrightness", 0, 100],
+    ["contrast", 0, 100], ["autoColors", "checkbox"], ["stepMotion", "checkbox"],
+    ["fadingTail", "checkbox"], ["fadingTailSecond", "checkbox"],
+    ["trail", "checkbox"], ["trailBrightness", 0, 100], ["rainbow", "checkbox"], ["topIsLowY", "checkbox"]],
   snowfall: [["run", ["fillTree", "noAccumulation", "bottomThird"]],
     ["clear", ["instant", "globalFade", "melt", "avalanche", "randomClear"]],
     ["flake", ["single", "meteor"]], ["falling", "color"], ["accumulated", "color"],
@@ -37,38 +47,34 @@ export const commonFields = {
   ring: ["speed", "scale", "reverse"],
   paint: ["speed"],
   snowfall: [],
-  spiral: ["speed", "reverse", "color"],
+  spiral: ["color"],
+  snake: ["color"],
 };
 
 function visible(key, options, effect) {
-  if (effect === "spiral") {
-    const paired = options.mode === 2 || options.mode === 3;
-    if (key === "secondEnabled") return options.mode !== 0;
-    if (["widthSecond", "symmetric", "phaseOffset", "crossing"].includes(key)) {
-      if (options.mode === 0 || !options.secondEnabled) return false;
-      if (key === "phaseOffset") return !options.symmetric;
+  if (effect === "snake" || effect === "spiral") {
+    if (key.startsWith("boom") || key === "randomMask") {
+      if (!options.secondEnabled || (effect === "spiral" && options.mode !== 2)) return false;
+      return key === "randomMask" ? options.interaction === 3 : options.interaction >= 2;
     }
-    if (["speedSecond", "lengthSecond", "synchronous"].includes(key)) {
-      if (!paired || !options.secondEnabled) return false;
-      if (key === "speedSecond") return !options.synchronous;
-      if (key === "lengthSecond") return options.mode === 2;
+    if (["second", "lengthSecond", "speedSecond", "countSecond", "spacingSecond", "smoothSecond",
+      "fadingTailSecond", "colorModeSecond", "widthSecond", "travelSpeedSecond", "synchronous", "symmetric", "phaseOffset",
+      "interaction", "crossing", "overlap"].includes(key) && !options.secondEnabled) return false;
+    if (effect === "snake") return true;
+    if (options.mode === 0 && ["secondEnabled", "second", "widthSecond", "lengthSecond", "countSecond", "spacingSecond",
+      "smoothSecond", "fadingTailSecond", "travelSpeedSecond", "synchronous", "symmetric", "phaseOffset", "crossing"].includes(key)) return false;
+    if (options.mode === 1 && ["travelSpeed", "travelSpeedSecond", "synchronous", "reverseDirection"].includes(key)) return false;
+    if (key === "travelSpeedSecond") return !options.synchronous && options.mode !== 1;
+    if (key === "phaseOffset") return !options.symmetric;
+    if (["finish", "holdSeconds", "clearMs", "autoColors", "contrast"].includes(key)) {
+      if (options.mode !== 3) return false;
+      if (["autoColors", "contrast"].includes(key)) return options.finish === 4;
+      if (key === "clearMs") return options.finish < 3;
+      if (key === "holdSeconds") return options.finish !== 3;
     }
-    if (key === "collision") return options.mode === 2 && options.secondEnabled;
-    if (["sparkCount", "sparkDuration", "pauseOnCollision"].includes(key))
-      return options.mode === 2 && options.secondEnabled && [2, 3].includes(options.collision);
-    if (key === "finish") return options.mode === 3;
-    if (key === "holdSeconds") return options.mode !== 1 && !(options.mode === 3 && options.finish === 3);
-    if (key === "rotationSpeed" || key === "reverseRotation")
-      return options.mode === 1 || (options.mode === 3 && options.finish !== 0);
-    if (key === "autoColors") return options.mode === 3 && options.finish === 4;
-    if (key === "contrast") return options.mode === 3 && options.finish === 4 && !options.autoColors;
-    if (key === "length" || key === "trail") return options.mode === 0 || options.mode === 2;
-    if (key === "trailBrightness") return (options.mode === 0 || options.mode === 2) && options.trail;
-    if (key === "rainbow") return options.mode !== 3;
-    if (key === "first" || key === "second") {
-      if (options.mode === 3 && options.finish === 4 && !options.autoColors) return false;
-      if (key === "second") return options.mode !== 0 && options.secondEnabled;
-    }
+    if (["interaction", "randomMask"].includes(key)) return options.mode === 2;
+    if (["length", "lengthSecond", "trail", "trailBrightness", "stepMotion"].includes(key)) return options.mode === 0 || options.mode === 2;
+    return true;
   }
   if (["minBrightness", "maxBrightness", "breatheSpeed"].includes(key)) return options.breathe;
   if (key === "contrast") return options.colorMode === 2;
@@ -80,14 +86,24 @@ function visible(key, options, effect) {
 
 export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
   host.replaceChildren();
-  const layout = layouts[effect];
+  const moving = effect === "snake" || effect === "spiral";
+  const explosion = [["boomColor", "color"], ["boomDurationMs", 100, 10000], ["boomPauseMs", 0, 10000],
+    ["boomIntensity", 0, 100], ["boomRadius", 1, 100], ["boomSparks", 0, 40],
+    ["boomSpeed", 1, 100], ["boomFade", 0, 100], ["boomPauseAll", "checkbox"], ["boomSpatial", "checkbox"]];
+  const layout = moving ? [...layouts[effect], ...explosion] : layouts[effect];
   if (!layout || !values) return null;
+  if (effect === "spiral" && values.travelSpeed === undefined) {
+    host.textContent = t("advanced.engineUpgrade"); return { read() { throw localizedError("advanced.engineUpgrade"); } };
+  }
+  if (effect === "snake") {
+    const note = document.createElement("p"); note.textContent = t("advanced.spatialFallback"); host.append(note);
+  }
   const fields = new Map();
   const spiralGroups = new Map();
-  if (effect === "spiral") {
-    for (const id of ["basic", "colors", "opposing", "finish", "fireworks"]) {
+  if (moving) {
+    for (const id of ["basic", "advanced", "colors", "opposing", "finish", "fireworks"]) {
       const section = document.createElement("details");
-      section.open = true;
+      section.open = id === "basic";
       section.style.flex = "1 1 100%";
       section.style.border = "1px solid var(--divider-color)";
       section.style.borderRadius = "8px";
@@ -104,12 +120,13 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
     }
   }
   const spiralGroup = key => {
-    if (["first", "second", "background", "autoColors", "rainbow", "contrast", "crossing"].includes(key)) return "colors";
-    if (["secondEnabled", "speedSecond", "widthSecond", "lengthSecond",
-      "synchronous", "symmetric", "phaseOffset", "collision"].includes(key)) return "opposing";
-    if (["finish", "holdSeconds", "rotationSpeed", "reverseRotation"].includes(key)) return "finish";
-    if (["sparkCount", "sparkDuration", "pauseOnCollision"].includes(key)) return "fireworks";
-    return "basic";
+    if (key.startsWith("boom")) return "fireworks";
+    if (["mode", "first", "length", "speed", "reverse", "travelSpeed", "turns", "width", "secondEnabled"].includes(key)) return "basic";
+    if (["background", "backgroundBrightness", "autoColors", "rainbow", "contrast", "colorMode"].includes(key)) return "colors";
+    if (["finish", "holdSeconds", "clearMs", "rotationRate", "reverseRotation"].includes(key)) return "finish";
+    if (["second", "speedSecond", "travelSpeedSecond", "widthSecond", "lengthSecond", "countSecond", "spacingSecond",
+      "smoothSecond", "fadingTailSecond", "colorModeSecond", "synchronous", "symmetric", "phaseOffset", "interaction", "randomMask"].includes(key)) return "opposing";
+    return "advanced";
   };
   const refreshVisibility = () => {
     for (const [key, field] of fields) field.hidden = !visible(key, values, effect);
@@ -125,6 +142,21 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
     area.className = "advanced-field";
     const title = document.createElement("label");
     title.textContent = label;
+    if (type === "mask") {
+      title.textContent = label;
+      area.append(title);
+      ["spiralPass", "spiralBounce", "spiralFireworks"].forEach((mode, i) => {
+        const option = document.createElement("label");
+        const check = document.createElement("input"); check.type = "checkbox"; check.checked = Boolean(value & (1 << i));
+        check.onchange = () => {
+          const next = check.checked ? values.randomMask | (1 << i) : values.randomMask & ~(1 << i);
+          if (!next) { check.checked = true; return; }
+          update(next); refreshVisibility();
+        };
+        option.append(check, document.createTextNode(t("advanced.mode." + mode))); area.append(option);
+      });
+      parent.append(area); return area;
+    }
     const input = document.createElement(Array.isArray(type) ? "select" : "input");
     if (Array.isArray(type)) {
       input.replaceChildren(...type.map((mode, i) => new Option(t("advanced.mode." + mode), i)));
@@ -181,10 +213,13 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
       : effect === "spiral" && key === "holdSeconds" ? "spiralHoldSeconds"
       : effect === "spiral" && key === "collision" ? "spiralCollision"
       : effect === "spiral" && key === "background" ? "spiralBackground"
+      : moving && ["speed", "speedSecond", "length", "lengthSecond", "spacing", "spacingSecond"].includes(key) ? effect + key[0].toUpperCase() + key.slice(1)
       : key;
-    const parent = effect === "spiral" ? spiralGroups.get(spiralGroup(key)) : host;
-    fields.set(key, field(parent, label, type, maximum, t("advanced." + label + ".name"),
-      values[key], value => { values[key] = value; }));
+    const parent = moving ? spiralGroups.get(spiralGroup(key)) : host;
+    const element = field(parent, label, type, maximum, t("advanced." + label + ".name"),
+      values[key], value => { values[key] = value; });
+    element.dataset.optionKey = key;
+    fields.set(key, element);
   }
 
   if ((effect === "paint" || effect === "spiral") && Array.isArray(values.colors)) {
@@ -218,6 +253,10 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
         throw localizedError("advanced.invalid");
       if (effect === "ring" && values.minBrightness > values.maxBrightness)
         throw localizedError("advanced.brightnessError");
+      if (effect === "spiral" && values.mode === 3 && values.finish === 4 && values.autoColors) {
+        const difference = Math.max(...[16, 8, 0].map(shift => Math.abs((values.first >> shift & 255) - (values.second >> shift & 255))));
+        if (difference < Math.floor(values.contrast * 255 / 100)) throw localizedError("advanced.colorCycleError");
+      }
       if (effect === "spiral" && values.mode === 3 && values.finish === 4 && !values.autoColors) {
         const colors = values.colors;
         const distance = (a, b) => Math.max(...[16, 8, 0].map(shift => Math.abs((a >> shift & 255) - (b >> shift & 255))));

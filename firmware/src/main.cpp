@@ -24,7 +24,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.5.14";
+constexpr char version[] = "0.6.0";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -62,6 +62,7 @@ struct OtaSha256 {
 
 gyvertwink::OtaSession<OtaStorage,OtaSha256> ota;
 Preferences config;
+gyvertwink::PresetTransfer presetTransfer;
 LightState& state = config.light;
 gyvertwink::Playback playback;
 gyvertwink::CalibrationSession calibration;
@@ -79,7 +80,8 @@ gyvertwink::FlashSlots flash044(0x302000UL);
 gyvertwink::FlashSlots flash052(0x306000UL);
 gyvertwink::FlashSlots flashV3(gyvertwink::settingsV3Address);
 gyvertwink::FlashSlots flashV4(gyvertwink::settingsV4Address);
-gyvertwink::FlashSlots flash(gyvertwink::settingsV5Address);
+gyvertwink::FlashSlots flashV5(gyvertwink::settingsV5Address);
+gyvertwink::FlashSlots flash(gyvertwink::settingsV6Address);
 gyvertwink::FlashSlots mapFlash(0x304000UL);
 #else
 gyvertwink::FlashSlots legacyFlash(0);
@@ -87,10 +89,11 @@ gyvertwink::FlashSlots flash044(0);
 gyvertwink::FlashSlots flash052(0);
 gyvertwink::FlashSlots flashV3(0);
 gyvertwink::FlashSlots flashV4(0);
+gyvertwink::FlashSlots flashV5(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
 #endif
-gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 5> journal(flash);
+gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 6> journal(flash);
 static_assert(sizeof(gyvertwink::JournalRecord<Preferences>) <= 4096, "Settings record exceeds one Flash sector");
 using Geometry = gyvertwink::SpatialMap<GT_LED_COUNT>;
 Geometry geometry;
@@ -151,6 +154,7 @@ bool loadWifiCredentials(WifiCredentials& credentials) {
 }
 
 bool ready(Effect effect) {
+    if (effect == Effect::Spiral && !gt_spiral::validGeometry(geometry.points, GT_LED_COUNT)) return false;
     const auto dimensions = gyvertwink::catalogItem(effect).dimensions;
     return !dimensions || (geometry.valid() && geometry.dimensions >= dimensions);
 }
@@ -216,8 +220,8 @@ void render(uint32_t now) {
         }
         const bool frameReady = advanced && renderer.draw(
             effect, geometry, now, settings, playback.previewing() ? previewOptions : config.advanced, advancedPixels,
-            [&settings](uint8_t heat) {
-                if (!settings.palette) return gt_fire::WarmPalette{}(heat);
+            [&settings, effect](uint8_t heat) {
+                if (!settings.palette) return effect == Effect::Fire ? gt_fire::WarmPalette{}(heat) : gt_moving::cycleColor(heat/36U);
                 const auto color = gyvertwink::paletteColor(config, settings.palette, heat);
                 return gt_three::Rgb(color.r, color.g, color.b);
             }
@@ -268,11 +272,27 @@ void configureClock() {
     }
 }
 
+// Serialize through a fixed buffer instead of duplicating JSON in a String.
+struct JsonStream {
+    WiFiClient client;
+    uint8_t bytes[256];
+    size_t used = 0;
+    explicit JsonStream(WiFiClient value) : client(value) {}
+    void flush() { if (used) client.write(bytes, used); used = 0; yield(); }
+    size_t write(uint8_t value) { bytes[used++] = value; if (used == sizeof(bytes)) flush(); return 1; }
+    size_t write(const uint8_t* values, size_t count) {
+        for (size_t i = 0; i < count; ++i) write(values[i]);
+        return count;
+    }
+};
 void sendJson(int status, const JsonDocument& doc) {
-    String body;
-    serializeJson(doc, body);
+    if (doc.overflowed()) { server.send(503, "application/json", "{\"error\":\"json_memory\"}"); return; }
     server.sendHeader("Cache-Control", "no-store");
-    server.send(status, "application/json", body);
+    server.setContentLength(measureJson(doc));
+    server.send(status, "application/json", "");
+    JsonStream stream(server.client());
+    serializeJson(doc, stream);
+    stream.flush();
 }
 
 void sendError(int status, const char* error) {
@@ -530,7 +550,7 @@ void updatePlayback() {
 void startPreview() {
     if (!authorizeWrite()) return;
     JsonDocument doc;
-    if (!readJson(doc, 768, 5)) return;
+    if (!readJson(doc, 2048, 5)) return;
     Effect effect;
     const auto seconds = doc["seconds"] | 30;
     const JsonObjectConst settings = doc["settings"].as<JsonObjectConst>();
@@ -671,23 +691,27 @@ void libraryCommand(bool replace) {
 template<typename Bank>
 void loadPreviousPresets(Bank&) {}
 
-void loadPreviousPresets(gyvertwink::SpiralPresetBank& bank) {
-    struct Buffer {
-        gyvertwink::SpiralPresetBankV4 bank;
-        gyvertwink::JournalRecord<gyvertwink::SpiralPresetBankV4> record;
-    };
-    auto* previous = new (std::nothrow) Buffer;
-    if (!previous) return;
-    gyvertwink::FlashSlots slots(gyvertwink::effectPresetAddress +
-                               uint8_t(Effect::Spiral) * gyvertwink::effectPresetStride);
-    gyvertwink::Journal<gyvertwink::SpiralPresetBankV4, gyvertwink::FlashSlots> old(slots);
-    if (old.load(previous->bank, previous->record)) gyvertwink::migrateSpiralPresets(previous->bank, bank);
+template<typename LegacyBank, uint32_t Schema>
+bool migratePresetBank(uint32_t address, gyvertwink::SpiralPresetBank& bank) {
+    auto* previous = new (std::nothrow) LegacyBank;
+    if (!previous) return false;
+    gyvertwink::FlashSlots slots(address);
+    gyvertwink::Journal<LegacyBank, gyvertwink::FlashSlots, Schema> old(slots);
+    const bool found = old.load(*previous);
+    if (found) gyvertwink::migrateSpiralPresets(*previous, bank);
     delete previous;
+    return found;
+}
+void loadPreviousPresets(gyvertwink::SpiralPresetBank& bank) {
+    if (migratePresetBank<gyvertwink::SpiralPresetBankV5, 2>(gyvertwink::spiralPresetsV5Address, bank)) return;
+    migratePresetBank<gyvertwink::SpiralPresetBankV4, 1>(gyvertwink::effectPresetAddress +
+        uint8_t(Effect::Spiral) * gyvertwink::effectPresetStride, bank);
 }
 
 template<typename Bank, uint32_t Schema = 1>
 void effectPresetBankCommand(Effect effect, bool write) {
-    gyvertwink::FlashSlots storage(effect == Effect::Spiral ? gyvertwink::spiralPresetsV5Address :
+    gyvertwink::FlashSlots storage(effect == Effect::Spiral ? gyvertwink::spiralPresetsV6Address :
+                                  effect == Effect::Snake ? gyvertwink::snakePresetsAddress :
                                   gyvertwink::effectPresetAddress + uint8_t(effect)*gyvertwink::effectPresetStride);
     gyvertwink::Journal<Bank, gyvertwink::FlashSlots, Schema> journal(storage);
     static Bank bank;
@@ -704,29 +728,69 @@ void effectPresetBankCommand(Effect effect, bool write) {
         if (!readJson(input, 6400, 8)) return;
         const auto requestedBank = input["slots"].as<JsonArrayConst>();
         const auto palettes = gyvertwink::paletteMask(config);
-        if (!requestedBank.isNull() && input.size()==2 && input["validate_palettes"].is<uint8_t>()) {
-            if (!gyvertwink::readEffectPresetBank(requestedBank, effect, input["validate_palettes"], bank)) {
-                return sendError(400, "invalid_preset_bank");
-            }
-            JsonDocument valid;
-            valid["valid"] = true;
-            return sendJson(200, valid);
+        const char* operation = input["operation"] | "";
+        if (input.size()==2 && !input["validate_slot"].isUnbound() && input["validate_palettes"].is<uint8_t>()) {
+            typename Bank::Entry candidate;
+            if (!input["validate_slot"].isNull() && !gyvertwink::readEffectPreset(input["validate_slot"].as<JsonObjectConst>(),
+                effect, input["validate_palettes"], candidate)) return sendError(400, "invalid_preset_bank");
+            JsonDocument valid; valid["valid"] = true; return sendJson(200, valid);
         }
-        if (!requestedBank.isNull() && input.size()==1) {
-            if (!gyvertwink::readEffectPresetBank(requestedBank, effect, palettes, bank)) {
-                return sendError(400, "invalid_preset_bank");
-            }
-        } else {
-            const auto result = gyvertwink::changeEffectPreset(input.as<JsonObjectConst>(), effect, palettes, bank);
+        if (!strcmp(operation, "begin") && input.size()==1) {
+            const uint32_t id = ESP.random() | 1U;
+            presetTransfer.begin(effect, bank, id, millis());
+            JsonDocument result; result["transaction"] = id; return sendJson(200, result);
+        }
+        if (!strcmp(operation, "stage") && input.size()==4 && input["transaction"].is<uint32_t>() && input["slot"].is<uint8_t>()) {
+            if (!presetTransfer.stage<Bank>(effect, input["transaction"], millis(), input["slot"], input["preset"], palettes))
+                return sendError(400, "invalid_preset_transfer");
+            JsonDocument result; result["valid"] = true; return sendJson(200, result);
+        }
+        if (!strcmp(operation, "commit") && input.size()==2 && input["transaction"].is<uint32_t>()) {
+            const auto result = presetTransfer.finish(effect, input["transaction"], millis(), bank, palettes);
             if (result == gyvertwink::PresetCommand::Conflict) return sendError(409, "preset_changed");
-            if (result != gyvertwink::PresetCommand::Ok) return sendError(400, "invalid_preset_command");
+            if (result != gyvertwink::PresetCommand::Ok) return sendError(400, "invalid_preset_transfer");
+        } else {
+            if (!requestedBank.isNull() && input.size()==2 && input["validate_palettes"].is<uint8_t>()) {
+                if (!gyvertwink::readEffectPresetBank(requestedBank, effect, input["validate_palettes"], bank)) {
+                    return sendError(400, "invalid_preset_bank");
+                }
+                JsonDocument valid;
+                valid["valid"] = true;
+                return sendJson(200, valid);
+            }
+            if (!requestedBank.isNull() && input.size()==1) {
+                if (!gyvertwink::readEffectPresetBank(requestedBank, effect, palettes, bank)) {
+                    return sendError(400, "invalid_preset_bank");
+                }
+            } else {
+                const auto result = gyvertwink::changeEffectPreset(input.as<JsonObjectConst>(), effect, palettes, bank);
+                if (result == gyvertwink::PresetCommand::Conflict) return sendError(409, "preset_changed");
+                if (result != gyvertwink::PresetCommand::Ok) return sendError(400, "invalid_preset_command");
+            }
         }
         const auto nextCrc = gyvertwink::checksum(reinterpret_cast<const uint8_t*>(&bank), sizeof(bank));
         if (previousCrc != nextCrc && !journal.save(bank)) return sendError(503, "preset_save_failed");
     }
-    JsonDocument output;
-    gyvertwink::writeEffectPresetBank(output, effect, bank);
-    sendJson(200, output);
+    // A moving-effect bank is streamed one slot at a time to bound JSON heap use.
+    size_t length = 12 + gyvertwink::effectPresetSlots - 1;
+    JsonDocument item;
+    for (const auto& slot : bank.slots) {
+        item.clear();
+        if (slot.value.name[0]) gyvertwink::writeEffectPreset(item.to<JsonVariant>(), effect, slot);
+        length += measureJson(item);
+    }
+    server.sendHeader("Cache-Control", "no-store");
+    server.setContentLength(length);
+    server.send(200, "application/json", "");
+    JsonStream stream(server.client());
+    stream.write(reinterpret_cast<const uint8_t*>("{\"slots\":["), 10);
+    for (uint8_t i = 0; i < gyvertwink::effectPresetSlots; ++i) {
+        if (i) stream.write(',');
+        item.clear();
+        if (bank.slots[i].value.name[0]) gyvertwink::writeEffectPreset(item.to<JsonVariant>(), effect, bank.slots[i]);
+        serializeJson(item, stream);
+    }
+    stream.write(']'); stream.write('}'); stream.flush();
 }
 
 void effectPresetCommand(bool write) {
@@ -734,7 +798,8 @@ void effectPresetCommand(bool write) {
     Effect effect;
     if (!gyvertwink::readEffect(server.arg("effect"), effect)) return sendError(400, "invalid_effect");
     if (effect == Effect::Fire) effectPresetBankCommand<gyvertwink::FirePresetBank>(effect, write);
-    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank, 2>(effect, write);
+    else if (effect == Effect::Spiral) effectPresetBankCommand<gyvertwink::SpiralPresetBank, 3>(effect, write);
+    else if (effect == Effect::Snake) effectPresetBankCommand<gyvertwink::SnakePresetBank>(effect, write);
     else effectPresetBankCommand<gyvertwink::EffectPresetBank>(effect, write);
 }
 
@@ -946,6 +1011,8 @@ void registerApi() {
         doc["setup_ap"] = portal.enabled();
         doc["effects_library"] = true;
         doc["effect_presets"] = true;
+        doc["preset_transactions"] = true;
+        doc["moving_effects_schema"] = 2;
         doc["spatial_map"] = mapJournal.writable();
         doc["map_dimensions"] = geometry.dimensions;
         doc["calibration"] = calibrationEnabled();
@@ -978,6 +1045,10 @@ bool migrateSettings(gyvertwink::FlashSlots& slots, void (*migrate)(const Payloa
 void __attribute__((noinline)) restoreSettings() {
     if (journal.load(config) && gyvertwink::valid(config)) return;
     new (&config) Preferences;
+    if (migrateSettings<gyvertwink::PreferencesV5, 5>(flashV5, gyvertwink::migrateV5)) {
+        if (gyvertwink::valid(config)) { markChanged(millis()); return; }
+        new (&config) Preferences;
+    }
     if (migrateSettings<gyvertwink::PreferencesV4, 4>(flashV4, gyvertwink::migrateV4)) {
         if (gyvertwink::valid(config)) {
             markChanged(millis());
