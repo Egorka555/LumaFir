@@ -1,4 +1,4 @@
-import { help, localizedError } from "./i18n.mjs?v=0.8.0";
+import { help, localizedError } from "./i18n.mjs?v=0.8.1";
 import { linkRange } from "./range.mjs";
 
 const layouts = {
@@ -109,7 +109,7 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
       section.style.borderRadius = "8px";
       section.style.padding = "9px";
       const caption = document.createElement("summary");
-      caption.textContent = t("advanced.spiralGroup." + id);
+      caption.textContent = t("advanced." + (effect === "snake" && id === "opposing" ? "snakeGroup." : "spiralGroup.") + id);
       caption.style.cursor = "pointer";
       caption.style.fontWeight = "600";
       const content = document.createElement("div");
@@ -205,7 +205,8 @@ export function renderAdvanced(host, effect, values, t, onChange = () => {}) {
 
   for (const [key, type, maximum] of layout) {
     if (values[key] === undefined) continue;
-    const label = effect === "fire" && key === "intensity" ? "fireIntensity"
+    const label = effect === "snake" && ["first", "second", "secondEnabled", "count"].includes(key) ? "snake" + key[0].toUpperCase() + key.slice(1)
+      : effect === "fire" && key === "intensity" ? "fireIntensity"
       : effect === "spiral" && key === "mode" ? "spiralMode"
       : effect === "spiral" && key === "finish" ? "spiralFinish"
       : effect === "spiral" && key === "count" ? "spiralCount"

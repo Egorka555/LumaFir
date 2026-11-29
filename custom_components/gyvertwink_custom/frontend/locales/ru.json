@@ -31,8 +31,8 @@
   "advanced.background.help": "Цвет между кольцами.",
   "advanced.ring.name": "Цвет кольца",
   "advanced.ring.help": "Цвет внутри движущегося кольца.",
-  "advanced.count.name": "Количество змеек",
-  "advanced.count.help": "Количество змеек. Изменения применяются через предпросмотр или сохранение эффекта.",
+  "advanced.count.name": "Количество колец",
+  "advanced.count.help": "От одного до трёх равномерно расположенных колец.",
   "advanced.softEdge.name": "Плавная граница",
   "advanced.softEdge.help": "Плавно смешивает цвета на границе.",
   "advanced.breathe.name": "Дыхание",
@@ -563,5 +563,14 @@
   "advanced.boomPauseAll.name": "Остановить все потоки при взрыве",
   "advanced.boomPauseAll.help": "Остановить все потоки при взрыве. Изменения применяются через предпросмотр или сохранение эффекта.",
   "advanced.boomSpatial.name": "Пространственный салют по XYZ",
-  "advanced.boomSpatial.help": "Пространственный салют по XYZ. Изменения применяются через предпросмотр или сохранение эффекта."
+  "advanced.boomSpatial.help": "Пространственный салют по XYZ. Изменения применяются через предпросмотр или сохранение эффекта.",
+  "advanced.snakeFirst.name": "Цвет змейки",
+  "advanced.snakeFirst.help": "Цвет змейки. Параметр основного или встречного потока вдоль кабеля.",
+  "advanced.snakeSecond.name": "Цвет встречной змейки",
+  "advanced.snakeSecond.help": "Цвет встречной змейки. Параметр основного или встречного потока вдоль кабеля.",
+  "advanced.snakeSecondEnabled.name": "Встречные змейки",
+  "advanced.snakeSecondEnabled.help": "Встречные змейки. Параметр основного или встречного потока вдоль кабеля.",
+  "advanced.snakeCount.name": "Количество змеек",
+  "advanced.snakeCount.help": "Количество змеек. Параметр основного или встречного потока вдоль кабеля.",
+  "advanced.snakeGroup.opposing": "Встречные змейки"
 }

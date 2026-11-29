@@ -31,8 +31,8 @@
   "advanced.background.help": "Color between the rings.",
   "advanced.ring.name": "Ring color",
   "advanced.ring.help": "Color inside each moving ring.",
-  "advanced.count.name": "Snake count",
-  "advanced.count.help": "Snake count. Apply changes using preview or save.",
+  "advanced.count.name": "Ring count",
+  "advanced.count.help": "One to three evenly spaced rings.",
   "advanced.softEdge.name": "Soft edge",
   "advanced.softEdge.help": "Blend colors across the edge.",
   "advanced.breathe.name": "Breathing",
@@ -563,5 +563,14 @@
   "advanced.boomPauseAll.name": "Pause all streams during burst",
   "advanced.boomPauseAll.help": "Pause all streams during burst. Apply changes using preview or save.",
   "advanced.boomSpatial.name": "Spatial fireworks using XYZ",
-  "advanced.boomSpatial.help": "Spatial fireworks using XYZ. Apply changes using preview or save."
+  "advanced.boomSpatial.help": "Spatial fireworks using XYZ. Apply changes using preview or save.",
+  "advanced.snakeFirst.name": "Snake color",
+  "advanced.snakeFirst.help": "Snake color. Setting for the primary or opposing cable-order stream.",
+  "advanced.snakeSecond.name": "Opposing snake color",
+  "advanced.snakeSecond.help": "Opposing snake color. Setting for the primary or opposing cable-order stream.",
+  "advanced.snakeSecondEnabled.name": "Opposing snakes",
+  "advanced.snakeSecondEnabled.help": "Opposing snakes. Setting for the primary or opposing cable-order stream.",
+  "advanced.snakeCount.name": "Snake count",
+  "advanced.snakeCount.help": "Snake count. Setting for the primary or opposing cable-order stream.",
+  "advanced.snakeGroup.opposing": "Opposing snakes"
 }

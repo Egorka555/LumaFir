@@ -17,6 +17,8 @@ for (const language of ["ru", "lt", "en"]) {
     values.secondEnabled = true;
     const host = document.querySelector("main");
     const editor = renderAdvanced(host, effect, values, t);
+    if (language === "ru" && effect === "snake") assert(!/спирал/i.test(host.textContent));
+    if (language === "ru") assert(!/зме/i.test(t("advanced.count.name")), "Ring count label must stay scoped to Ring");
     for (const key of Object.keys(values).filter(key => key !== "colors")) {
       assert(host.querySelector(`[data-option-key="${key}"]`), `${effect}: missing ${key}`);
     }

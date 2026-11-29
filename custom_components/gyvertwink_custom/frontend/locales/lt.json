@@ -31,8 +31,8 @@
   "advanced.background.help": "Spalva tarp žiedų.",
   "advanced.ring.name": "Žiedo spalva",
   "advanced.ring.help": "Judančio žiedo vidaus spalva.",
-  "advanced.count.name": "Gyvatėlių skaičius",
-  "advanced.count.help": "Gyvatėlių skaičius. Pakeitimai taikomi per peržiūrą arba išsaugojus efektą.",
+  "advanced.count.name": "Žiedų skaičius",
+  "advanced.count.help": "Nuo vieno iki trijų tolygiai išdėstytų žiedų.",
   "advanced.softEdge.name": "Švelni riba",
   "advanced.softEdge.help": "Švelniai sumaišo spalvas ties riba.",
   "advanced.breathe.name": "Pulsavimas",
@@ -563,5 +563,14 @@
   "advanced.boomPauseAll.name": "Sprogimo metu sustabdyti visus srautus",
   "advanced.boomPauseAll.help": "Sprogimo metu sustabdyti visus srautus. Pakeitimai taikomi per peržiūrą arba išsaugojus efektą.",
   "advanced.boomSpatial.name": "Erdviniai fejerverkai pagal XYZ",
-  "advanced.boomSpatial.help": "Erdviniai fejerverkai pagal XYZ. Pakeitimai taikomi per peržiūrą arba išsaugojus efektą."
+  "advanced.boomSpatial.help": "Erdviniai fejerverkai pagal XYZ. Pakeitimai taikomi per peržiūrą arba išsaugojus efektą.",
+  "advanced.snakeFirst.name": "Gyvatėlės spalva",
+  "advanced.snakeFirst.help": "Gyvatėlės spalva. Pagrindinio arba priešpriešinio srauto išilgai kabelio parametras.",
+  "advanced.snakeSecond.name": "Priešpriešinės gyvatėlės spalva",
+  "advanced.snakeSecond.help": "Priešpriešinės gyvatėlės spalva. Pagrindinio arba priešpriešinio srauto išilgai kabelio parametras.",
+  "advanced.snakeSecondEnabled.name": "Priešpriešinės gyvatėlės",
+  "advanced.snakeSecondEnabled.help": "Priešpriešinės gyvatėlės. Pagrindinio arba priešpriešinio srauto išilgai kabelio parametras.",
+  "advanced.snakeCount.name": "Gyvatėlių skaičius",
+  "advanced.snakeCount.help": "Gyvatėlių skaičius. Pagrindinio arba priešpriešinio srauto išilgai kabelio parametras.",
+  "advanced.snakeGroup.opposing": "Priešpriešinės gyvatėlės"
 }
