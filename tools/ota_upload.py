@@ -54,7 +54,16 @@ class Controller:
             with self.opener.open(req, timeout=5) as response:
                 result = json.load(response)
         except HTTPError as err:
-            raise OtaError(f"{method} {route}: HTTP {err.code}") from None
+            detail = ""
+            try:
+                with err:
+                    payload = json.loads(err.read(512))
+                code = payload.get("error") if isinstance(payload, dict) else None
+                if isinstance(code, str) and re.fullmatch(r"[a-z]+(?:_[a-z]+)+|unauthorized", code):
+                    detail = f" ({code})"
+            except (OSError, ValueError):
+                pass
+            raise OtaError(f"{method} {route}: HTTP {err.code}{detail}") from None
         except (OSError, URLError) as err:
             raise ConnectionLost(f"{method} {route}: connection lost") from err
         if not isinstance(result, dict):
@@ -111,14 +120,16 @@ def backup(controller, target):
 
 
 def upload(controller, image, digest, version, backup_path):
+    if any(token.encode() + b"\0" not in image for token in controller.tokens.values()):
+        raise OtaError("Firmware does not contain this controller's API and technical tokens")
     caps = controller.request("capabilities")
     if caps.get("ota") is not True:
         raise OtaError("Installed firmware does not support OTA")
     status = controller.ota()
-    if status["active"] or len(image) > status["max_bytes"] or status["chunk_bytes"] != 1024:
+    if status["active"] or len(image) > status["max_bytes"] or status["chunk_bytes"] not in (256, 1024):
         raise OtaError("Controller is busy or has an incompatible OTA protocol")
     if caps.get("firmware_version") == version:
-        raise OtaError("This version is already installed")
+        raise OtaError(f"This version is already installed ({version})")
     backup(controller, backup_path)
     controller.ota("POST", {"profile": PROFILE, "size": len(image), "sha256": digest})
     commit_attempted = False

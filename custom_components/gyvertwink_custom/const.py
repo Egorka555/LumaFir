@@ -16,5 +16,7 @@ EFFECTS = {
     "paint": "Paint",
     "snowfall": "Snowfall",
     "fire": "Fire",
+    "spiral": "3D Spiral",
+    "snake": "Snake",
 }
-EFFECT_DIMENSIONS = {"gradient": 2, "noise": 2, "depth_wave": 3, "ring": 3, "paint": 3, "snowfall": 3, "fire": 3}
+EFFECT_DIMENSIONS = {"gradient": 2, "noise": 2, "depth_wave": 3, "ring": 3, "paint": 3, "snowfall": 3, "fire": 3, "spiral": 3}

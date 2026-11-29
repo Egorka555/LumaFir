@@ -17,6 +17,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install platformio==6.1.18
       - run: pio run -d firmware -e esp8266_stock_timing
+      - name: Publish ESP8266 example build for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumafir-esp8266-example-build
+          path: |
+            firmware/.pio/build/esp8266_stock_timing/firmware.bin
+            firmware/.pio/build/esp8266_stock_timing/firmware.bin.sha256
+          if-no-files-found: error
+          retention-days: 14
       - name: Host regression tests
         run: |
           mapfile -t tests < <(find tests -name '*.cpp' ! -name fire.cpp ! -name snow_landings.cpp ! -name revisions.cpp | sort)
@@ -24,8 +33,31 @@ jobs:
             g++ -std=c++11 -O2 -UNDEBUG -Wall -Wextra -Werror \
               -I firmware/include -I firmware/.pio/libdeps/esp8266_stock_timing/ArduinoJson/src \
               "$source" -o "$RUNNER_TEMP/lumafir-test"
-            "$RUNNER_TEMP/lumafir-test"
+            if [[ "$source" == tests/moving_persistence.cpp ]]; then
+              "$RUNNER_TEMP/lumafir-test" "$RUNNER_TEMP/moving-options.json"
+            else
+              "$RUNNER_TEMP/lumafir-test"
+            fi
           done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check moving-effect editor against firmware JSON
+        run: |
+          npm install --prefix "$RUNNER_TEMP/frontend-test" --no-audit --no-fund jsdom@26.1.0
+          JSDOM_ROOT="$RUNNER_TEMP/frontend-test" node tests/moving_frontend.mjs "$RUNNER_TEMP/moving-options.json"
+      - name: Compile full runtime with synthetic credentials (never flash)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import secrets
+          example = Path('firmware/include/local_config.example.h').read_text()
+          example = example.replace('#define GT_API_TOKEN ""', '#define GT_API_TOKEN "' + secrets.token_urlsafe(32) + '"')
+          example = example.replace('// #define GT_AUTONOMY_FLASH_ADDRESS', '#define GT_AUTONOMY_FLASH_ADDRESS')
+          Path('firmware/include/local_config.h').write_text(example)
+          PY
+          pio run -d firmware -e esp8266_stock_timing
 
   home-assistant:
     runs-on: ubuntu-latest
@@ -40,6 +72,14 @@ jobs:
       - run: python -m pip install homeassistant==2026.11.2 numpy==2.3.2
       - run: python tests/ha_smoke.py
       - run: python tests/calibration.py
+      - name: Package Home Assistant integration
+        run: cd custom_components && zip -qr "$RUNNER_TEMP/lumafir-ha-integration.zip" gyvertwink_custom
+      - name: Publish Home Assistant integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumafir-ha-integration-spiral
+          path: ${{ runner.temp }}/lumafir-ha-integration.zip
+          retention-days: 14
       - run: python tools/check_doc_links.py
       - name: Check frontend syntax and JSON
         run: |

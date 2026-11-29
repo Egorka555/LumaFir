@@ -6,7 +6,18 @@
         "state_attributes": {
           "last_confirmed_effect": {
             "state": {
-              "Fire": "Огонь"
+              "Solid": "Ровный свет",
+              "Rainbow": "Радуга",
+              "Diagonal gradient": "Диагональный градиент",
+              "Perlin noise": "Шум Перлина",
+              "Depth wave": "Волна по глубине",
+              "Twinkle": "Мерцание",
+              "Ring": "Кольцо",
+              "Paint": "Закраска",
+              "Snowfall": "Снегопад",
+              "Fire": "Огонь",
+              "3D Spiral": "3D-Спираль",
+              "Snake": "Змейка"
             }
           }
         }
@@ -17,7 +28,18 @@
         "state_attributes": {
           "effect": {
             "state": {
-              "Fire": "Огонь"
+              "Solid": "Ровный свет",
+              "Rainbow": "Радуга",
+              "Diagonal gradient": "Диагональный градиент",
+              "Perlin noise": "Шум Перлина",
+              "Depth wave": "Волна по глубине",
+              "Twinkle": "Мерцание",
+              "Ring": "Кольцо",
+              "Paint": "Закраска",
+              "Snowfall": "Снегопад",
+              "Fire": "Огонь",
+              "3D Spiral": "3D-Спираль",
+              "Snake": "Змейка"
             }
           }
         }

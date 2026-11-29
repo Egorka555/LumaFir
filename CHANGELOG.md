@@ -1,5 +1,48 @@
 # Changelog
 
+## Firmware 0.5.14 and Home Assistant 0.7.1
+
+- Audited Spiral against Issue #4. Added spacing, crossing priority/blending, manual color contrast, trail brightness and pause-on-fireworks controls. Fixed whole-helix rotation, zero rotation speed, paint ribbon width and palette use for rainbow spirals.
+- Open all applicable editor groups and fix conditional controls. Show cycle durations in seconds. Translate every effect in native HA attributes in RU/EN/LT.
+- Migrate installed V4 settings and Spiral preset banks to separate reserved sectors with backward-compatible readers. See [the audit](docs/SPIRAL_AUDIT.md).
+- Crossing priority applies only where both moving segments are present, preserving the opposite stream elsewhere.
+- Keep chosen ribbon colors in running, whole and opposing modes. Automatic pair changes apply to continuous repainting.
+
+## Home Assistant deployment on 2026-11-29
+
+- Updated the live integration and Studio resource from 0.6.1 to 0.7.0 after backing up the integration and configuration. Home Assistant configuration validation passed and Core was restarted.
+- Confirmed `3D Spiral` in the light entity's effect list and opened the Russian `3D-Спираль` editor in Studio. All five parameter groups and the preview/preset controls are present. Added the missing effect description in Russian, English and Lithuanian.
+
+## Firmware 0.5.11
+
+- Suspend rendering and playback advancement while an OTA session is active. Authenticated bulk API reads return `409 ota_active` until the session ends, keeping catalog and export allocations out of the OTA memory budget. State, capabilities and OTA status remain accessible.
+- Hardware verification on 2026-11-29 installed the private build over USB, then transferred the complete 402,576-byte image over Wi-Fi in 256-byte blocks, validated SHA-256, explicitly committed and confirmed 0.5.11 after reboot. Heap remained around 6,344 bytes during transfer. The bulk-read guard returned the expected error.
+- After the OTA reboot, the full 395-LED 3D map, playlists, schedule, library and all ten existing effect preset banks matched the original pre-0.5.7 private export. The catalog returned all eleven effects including Spiral. Both original tokens still authenticated. Firmware, host regressions, HA checks and secret scan passed CI for the code revision.
+
+## Firmware 0.5.10
+
+- Expose free heap and largest free block in capabilities and OTA status for hardware diagnostics. The controller reported 12,216 bytes free before OTA begin and 7,648 afterwards. A 256-byte transfer passed both image headers and reached 8,192 bytes with verified offsets before explicit cancellation.
+
+## Firmware 0.5.9
+
+- Reduce OTA blocks to 256 bytes to lower HTTP parsing and staging memory use on the 395-LED ESP8266. The uploader accepts both the new 256-byte protocol and the previous 1,024-byte protocol.
+- USB verification on 2026-11-29 installed 0.5.8 and confirmed that the complete 3D map, playlists, schedule, library and all existing preset banks matched the private pre-update backup. A full 4 MiB Flash backup was saved before USB installation.
+- A subsequent OTA check reproduced a disconnect at offset 1,024 with 0.5.8. The 0.5.9 private build uses 61,772 bytes of static RAM and retains the existing tokens and hardware profile.
+
+## Firmware 0.5.8
+
+- Release legacy journal migration buffers before starting Wi-Fi. On the 395-LED ESP8266, this frees RAM needed to serve the effects catalog and export the 3D map.
+- Private build uses 62,540 bytes of static RAM, down from 68,684 in 0.5.7. Image size is 400,544 bytes.
+- Hardware verification on 2026-11-29 installed 0.5.7 over OTA and confirmed the version and retained playlists, schedule, library and all ten existing effect preset banks. The effects endpoint then timed out and map export returned incomplete data. A complete 395-LED 3D export remains in the private pre-update backup.
+- Installation of 0.5.8 is pending. The running 0.5.7 accepted OTA begin but rejected or disconnected on the first 1,024-byte block. Incomplete sessions were cancelled. USB recovery requires access to the controller's serial port. Runtime verification of the memory fix remains pending.
+
+## Firmware 0.5.7
+
+- Assigned a distinct firmware version to the 3D Spiral build so controllers running 0.5.6 can update over OTA.
+- PlatformIO selects `local_config.h` on the stock ESP8266 toolchain, which lacks `__has_include`.
+- The uploader checks the image against both controller tokens before starting OTA and reports the controller's API error code alongside the HTTP status.
+- CI labels the public firmware artifact as an example build and includes its SHA-256 file.
+
 ## v0.5.6-beta.1
 
 First public beta snapshot with firmware **0.5.6** and Home Assistant integration **0.6.1**.

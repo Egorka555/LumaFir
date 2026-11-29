@@ -8,7 +8,7 @@ namespace gyvertwink {
 constexpr char otaProfile[] = "gyvertwink-d1mini-4m-395-rgb-gpio5";
 constexpr uint32_t otaMaxImage = 0x100000;
 constexpr uint32_t otaAppHeader = 0x1000;
-constexpr size_t otaChunkSize = 1024;
+constexpr size_t otaChunkSize = 256;
 constexpr uint32_t otaTimeoutMs = 30000;
 
 enum class OtaResult { Ok, Invalid, Busy, Offset, Image, Hash, Flash };

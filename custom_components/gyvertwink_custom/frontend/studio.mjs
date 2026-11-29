@@ -1,12 +1,12 @@
-import "./card.mjs?v=0.6.1";
-import "./effect-catalog.mjs?v=0.6.1";
-import { helpStyles, language, localize, problem, translator } from "./i18n.mjs?v=0.6.1";
-import { Playlists } from "./playlists.mjs?v=0.6.1";
+import "./card.mjs?v=0.8.1";
+import "./effect-catalog.mjs?v=0.8.1";
+import { helpStyles, language, localize, problem, translator } from "./i18n.mjs?v=0.8.1";
+import { Playlists } from "./playlists.mjs?v=0.8.1";
 import { linkRange, rangeFocused, rangeStyles, syncRange } from "./range.mjs";
 
 const domain = "gyvertwink_custom";
-const logo = new URL("./brand/lumafir-128.png?v=0.6.1", import.meta.url).href;
-const favicon = new URL("./brand/favicon-32.png?v=0.6.1", import.meta.url).href;
+const logo = new URL("./brand/lumafir-128.png?v=0.8.1", import.meta.url).href;
+const favicon = new URL("./brand/favicon-32.png?v=0.8.1", import.meta.url).href;
 const tabs = ["control", "effects", "playlists", "palettes", "calibration", "device"];
 const playback = ["previous", "pause", "resume", "next"];
 const button = (id, key) => `<button id="${id}" type="button" data-text="${key}.name" data-help="${key}"></button>`;
@@ -377,10 +377,12 @@ class GyverTwinkStudio extends HTMLElement {
       [t("control.brightness.name"), Math.round(state.brightness / 255 * 100) + "%"],
       [t("control.effect.name"), t("effect." + state.effect)],
       ...(snapshot.automation ? [
-        [t("control.speed"), state.speed + "%"],
+        ...(state.effect === "snake" ? [[t("advanced.snakeSpeed.name"), String(state.options?.speed ?? "—")]]
+          : state.effect === "spiral" ? [[t("advanced.travelSpeed.name"), String(state.options?.travelSpeed ?? "—")]]
+          : [[t("control.speed"), state.speed + "%"]]),
         ...(state.effect === "fire"
           ? (state.options?.sparks === undefined ? [] : [[t("advanced.sparks.name"), String(state.options.sparks)]])
-          : [[t("control.scale"), state.scale + "%"]]),
+          : ["snake", "spiral"].includes(state.effect) ? [] : [[t("control.scale"), state.scale + "%"]]),
         [t("control.palette"), state.palette <= 3 ? t("palette." + state.palette) : t("palette.custom", {number: state.palette - 3})],
         [t("control.active.name"), playlist],
         [t("control.playback"), state.preview ? t("state.preview") : !state.playlist ? t("state.manual")
