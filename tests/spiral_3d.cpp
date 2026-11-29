@@ -71,6 +71,7 @@ int main() {
     bool oppositeVisible=false;
     for(const auto& led:leds)if(led.b>led.r)oppositeVisible=true;
     assert(oppositeVisible); // Priority applies at actual intersections, not to an absent primary segment.
+    o=gt_spiral::Options{};
     o.mode=1;
     o.finish=0;
     o.rotationSpeed=50;
