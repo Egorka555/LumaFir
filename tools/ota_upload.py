@@ -126,7 +126,7 @@ def upload(controller, image, digest, version, backup_path):
     if caps.get("ota") is not True:
         raise OtaError("Installed firmware does not support OTA")
     status = controller.ota()
-    if status["active"] or len(image) > status["max_bytes"] or status["chunk_bytes"] != 1024:
+    if status["active"] or len(image) > status["max_bytes"] or status["chunk_bytes"] not in (256, 1024):
         raise OtaError("Controller is busy or has an incompatible OTA protocol")
     if caps.get("firmware_version") == version:
         raise OtaError(f"This version is already installed ({version})")

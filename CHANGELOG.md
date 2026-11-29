@@ -1,5 +1,11 @@
 # Changelog
 
+## Firmware 0.5.9
+
+- Reduce OTA blocks to 256 bytes to lower HTTP parsing and staging memory use on the 395-LED ESP8266. The uploader accepts both the new 256-byte protocol and the previous 1,024-byte protocol.
+- USB verification on 2026-11-29 installed 0.5.8 and confirmed that the complete 3D map, playlists, schedule, library and all existing preset banks matched the private pre-update backup. A full 4 MiB Flash backup was saved before USB installation.
+- A subsequent OTA check reproduced a disconnect at offset 1,024 with 0.5.8. The 0.5.9 private build uses 61,772 bytes of static RAM and retains the existing tokens and hardware profile.
+
 ## Firmware 0.5.8
 
 - Release legacy journal migration buffers before starting Wi-Fi. On the 395-LED ESP8266, this frees RAM needed to serve the effects catalog and export the 3D map.
