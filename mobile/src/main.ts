@@ -1,6 +1,7 @@
 import "./styles.css";
 import { ApiError, identify, LumaFirApi, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
 import { renderAutomation, resetAutomation } from "./automation-view.ts";
+import { openSetup } from "./setup-view.ts";
 import { openCalibration } from "./calibration-view.ts";
 import { localNetworks, scan } from "./discovery.ts";
 import { openPalettes, paletteName, renderPresets } from "./library-view.ts";
@@ -96,7 +97,10 @@ function showDevices() {
           <button class="primary">${escape(t("devices.add"))}</button>
         </form>
       </section>
-      <p class="muted small">${escape(t("devices.newGarland"))}</p>
+      <section class="card stack">
+        <button id="newGarland" class="wide">${escape(t("setup.open"))}</button>
+        <p class="muted small">${escape(t("devices.newGarland"))}</p>
+      </section>
     </main>`;
   bindLanguagePicker(showDevices);
   for (const button of root.querySelectorAll<HTMLElement>("[data-open]")) {
@@ -111,6 +115,13 @@ function showDevices() {
     const host = normalizeHost(($(root, "#host") as HTMLInputElement).value);
     if (!host) return toast(t("err.address"), "error");
     showConnect(host);
+  };
+  $(root, "#newGarland").onclick = () => {
+    app.scan.cancelled = true;
+    openSetup({
+      t, root, back: showDevices, found: host => showConnect(host),
+      knownHosts: () => savedDevices().map(item => item.host),
+    });
   };
   renderFound();
 }

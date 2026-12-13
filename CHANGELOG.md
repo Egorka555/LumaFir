@@ -1,5 +1,10 @@
 # Changelog
 
+## Phone app 0.5.0 (stage 5)
+
+- New garland setup through the controller's `GyverTwink Setup` access point: the phone joins it, lists the networks the controller sees, sends the home Wi‑Fi name and password with the portal's one-time nonce, returns to the home network and finds the new controller there. Not yet verified with a controller in setup mode.
+- The launcher icon is now the Home Assistant brand icon.
+
 ## Phone app 0.4.0 (stage 4)
 
 - Camera calibration on the phone: scan a 2D view or three 3D views with the back camera while the controller lights LEDs one by one, build the 3D map on the phone with a TypeScript port of the Home Assistant solver, send the 2D or 3D map to the controller, and restore the map the controller had before. The solver passes the same synthetic three-view test as `tests/calibration.py` and builds a 395-LED map in about 0.2 s in the browser. Not yet verified with a real scan or on the controller.

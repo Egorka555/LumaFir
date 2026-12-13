@@ -65,10 +65,26 @@ Lithuanian, English.
   current map on the phone; "Restore the previous map" writes it back.
 - Android asks for the camera permission on first use.
 
-Not yet verified with a real scan: the PC has no camera, and the calibration
-session and map write were not run on the controller.
+On the phone a 2D scan found 375 of 395 LEDs. The 3D scan, the calibration
+result and the map write were not checked on the controller.
 
-Later stage: new garland setup through the `GyverTwink Setup` access point.
+## Stage 5
+
+- New garland setup ("Set up a new garland" in the garland list). A
+  controller that cannot reach Wi‑Fi opens the `GyverTwink Setup` access
+  point a minute after start, for 5 minutes (`firmware/include/setup_portal.h`).
+- The app asks Android to join that network (`WifiNetworkSpecifier`, Android
+  10+, the system shows its own dialog) and binds itself to it, as it has no
+  internet. The setup network password is needed only if the firmware was
+  built with `GT_SETUP_PASSWORD`; with `GT_SETUP_OPEN_AP` leave it empty.
+- It reads the one-time nonce from `/setup`, shows the networks the
+  controller sees (`/setup/networks`), and posts the home network name and
+  password as the portal form does. The password is not stored on the phone.
+- It then returns to the home network, waits for the controller to connect,
+  scans the subnet for a controller not yet saved and opens the token form.
+- The launcher icon is the Home Assistant brand icon.
+
+Not yet verified with a controller in setup mode.
 
 ## Shared code with Studio
 

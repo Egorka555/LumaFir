@@ -10,6 +10,7 @@ export interface DeviceRequest {
   path: string; // "/api/v1/state"
   headers?: Record<string, string>;
   body?: unknown;
+  form?: Record<string, string>; // sent as application/x-www-form-urlencoded
   timeoutMs?: number;
 }
 
@@ -24,13 +25,14 @@ export async function send(request: DeviceRequest): Promise<DeviceResponse> {
   const timeout = request.timeoutMs ?? 4000;
   const headers: Record<string, string> = { ...request.headers };
   if (request.body !== undefined) headers["Content-Type"] = "application/json";
+  if (request.form) headers["Content-Type"] = "application/x-www-form-urlencoded";
   try {
     if (native) {
       const reply = await CapacitorHttp.request({
         url: `http://${request.host}${request.path}`,
         method: request.method,
         headers,
-        data: request.body,
+        data: request.form ?? request.body,
         connectTimeout: timeout,
         readTimeout: timeout,
         responseType: "json",
@@ -45,7 +47,8 @@ export async function send(request: DeviceRequest): Promise<DeviceResponse> {
       const reply = await fetch(`/__device/${request.host}${request.path}`, {
         method: request.method,
         headers: { ...headers, "X-Lumafir-Timeout": String(timeout) },
-        body: request.body === undefined ? undefined : JSON.stringify(request.body),
+        body: request.form ? new URLSearchParams(request.form).toString()
+          : request.body === undefined ? undefined : JSON.stringify(request.body),
         cache: "no-store",
         signal: controller.signal,
       });
