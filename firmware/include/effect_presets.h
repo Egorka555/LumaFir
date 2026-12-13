@@ -24,6 +24,35 @@ struct FireEffectPreset {
     void apply(const AdvancedOptions& source) { options = source.fire; }
 };
 
+struct SpiralEffectPresetV4 {
+    Preset value;
+    gt_spiral::OptionsV4 options;
+};
+struct SpiralEffectPresetV5 {
+    Preset value;
+    gt_spiral::OptionsV5 options;
+};
+struct SnakeEffectPreset {
+    Preset value;
+    gt_snake::Options options;
+    AdvancedOptions expanded() const {
+        AdvancedOptions expanded;
+        expanded.snake = options;
+        return expanded;
+    }
+    void apply(const AdvancedOptions& source) { options = source.snake; }
+};
+struct SpiralEffectPreset {
+    Preset value;
+    gt_spiral::Options options;
+    AdvancedOptions expanded() const {
+        AdvancedOptions expanded;
+        expanded.spiral = options;
+        return expanded;
+    }
+    void apply(const AdvancedOptions& source) { options = source.spiral; }
+};
+
 template<typename Slot>
 struct PresetBankFor {
     using Entry = Slot;
@@ -31,8 +60,31 @@ struct PresetBankFor {
 };
 using EffectPresetBank = PresetBankFor<EffectPreset>;
 using FirePresetBank = PresetBankFor<FireEffectPreset>;
+using SpiralPresetBank = PresetBankFor<SpiralEffectPreset>;
+using SpiralPresetBankV4 = PresetBankFor<SpiralEffectPresetV4>;
+using SpiralPresetBankV5 = PresetBankFor<SpiralEffectPresetV5>;
+using SnakePresetBank = PresetBankFor<SnakeEffectPreset>;
+
+inline void migrateSpiralPresets(const SpiralPresetBankV4& source, SpiralPresetBank& target) {
+    for (uint8_t i = 0; i < effectPresetSlots; ++i) {
+        target.slots[i].value = source.slots[i].value;
+        gt_spiral::migrateOptionsV4(source.slots[i].options, target.slots[i].options);
+        target.slots[i].options.travelSpeed = gt_spiral::legacySpeed(source.slots[i].value.settings.speed);
+        target.slots[i].options.reverseDirection = source.slots[i].value.settings.reverse;
+    }
+}
+inline void migrateSpiralPresets(const SpiralPresetBankV5& source, SpiralPresetBank& target) {
+    for (uint8_t i = 0; i < effectPresetSlots; ++i) {
+        target.slots[i].value = source.slots[i].value;
+        gt_spiral::migrateOptionsV5(source.slots[i].options, target.slots[i].options);
+        target.slots[i].options.travelSpeed = gt_spiral::legacySpeed(source.slots[i].value.settings.speed);
+        target.slots[i].options.reverseDirection = source.slots[i].value.settings.reverse;
+    }
+}
+static_assert(sizeof(JournalRecord<SnakePresetBank>) <= 4096, "Snake preset bank exceeds Flash sector");
 static_assert(sizeof(JournalRecord<EffectPresetBank>) == 996, "Existing preset banks must retain their layout");
 static_assert(sizeof(JournalRecord<FirePresetBank>) <= 4096, "Fire preset bank exceeds Flash sector");
+static_assert(sizeof(JournalRecord<SpiralPresetBank>) <= 4096, "Spiral preset bank exceeds Flash sector");
 
 inline void importLegacyPresets(const Preferences& config, Effect effect, EffectPresetBank& bank) {
     uint8_t destination = 0;
@@ -46,6 +98,8 @@ inline void importLegacyPresets(const Preferences& config, Effect effect, Effect
 
 // Fire has no slots in the old shared library.
 inline void importLegacyPresets(const Preferences&, Effect, FirePresetBank&) {}
+inline void importLegacyPresets(const Preferences&, Effect, SpiralPresetBank&) {}
+inline void importLegacyPresets(const Preferences&, Effect, SnakePresetBank&) {}
 
 inline uint8_t paletteMask(const Preferences& config) {
     uint8_t mask = 0;
@@ -100,6 +154,49 @@ void writeEffectPresetBank(JsonDocument& doc, Effect effect, const Bank& bank) {
 }
 
 enum class PresetCommand { Ok, Invalid, Conflict };
+
+// One bounded RAM transaction for the synchronous API. Ten small uploads are
+// validated before a single journal commit; interruption leaves Flash intact.
+class PresetTransfer {
+    alignas(16) uint8_t bytes_[sizeof(SpiralPresetBank)];
+    uint32_t token_ = 0, touched_ = 0, originalCrc_ = 0;
+    uint16_t received_ = 0;
+    Effect effect_ = Effect::Solid;
+    bool matches(Effect effect, uint32_t token, uint32_t now) const {
+        return token_ && token == token_ && effect == effect_ && now-touched_ < 30000U;
+    }
+public:
+    template<typename Bank>
+    void begin(Effect effect, const Bank& source, uint32_t token, uint32_t now) {
+        static_assert(sizeof(Bank) <= sizeof(bytes_), "Preset transfer exceeds bounded storage");
+        static_assert(sizeof(Bank) == sizeof(typename Bank::Entry)*effectPresetSlots, "Unexpected preset layout");
+        memcpy(bytes_, &source, sizeof(source));
+        originalCrc_ = checksum(reinterpret_cast<const uint8_t*>(&source), sizeof(source));
+        effect_ = effect; token_ = token; touched_ = now; received_ = 0;
+    }
+    template<typename Bank>
+    bool stage(Effect effect, uint32_t token, uint32_t now, uint8_t index, JsonVariantConst input, uint8_t palettes) {
+        if (!matches(effect, token, now) || index >= effectPresetSlots || input.isUnbound()) return false;
+        typename Bank::Entry candidate;
+        if (!input.isNull() && !readEffectPreset(input.as<JsonObjectConst>(), effect, palettes, candidate)) return false;
+        memcpy(bytes_ + index*sizeof(candidate), &candidate, sizeof(candidate));
+        received_ |= 1U << index; touched_ = now;
+        return true;
+    }
+    template<typename Bank>
+    PresetCommand finish(Effect effect, uint32_t token, uint32_t now, Bank& current, uint8_t palettes) {
+        if (!matches(effect, token, now) || received_ != 0x3ffU) return PresetCommand::Invalid;
+        if (originalCrc_ != checksum(reinterpret_cast<const uint8_t*>(&current), sizeof(current))) return PresetCommand::Conflict;
+        for (uint8_t i = 0; i < effectPresetSlots; ++i) {
+            typename Bank::Entry slot;
+            memcpy(static_cast<void*>(&slot), bytes_ + i*sizeof(slot), sizeof(slot));
+            if (slot.value.name[0] && (slot.value.settings.palette >= 8 ||
+                !(palettes & (1U << slot.value.settings.palette)))) return PresetCommand::Invalid;
+        }
+        memcpy(static_cast<void*>(&current), bytes_, sizeof(current)); token_ = 0;
+        return PresetCommand::Ok;
+    }
+};
 
 template<typename Bank>
 PresetCommand changeEffectPreset(JsonObjectConst input, Effect effect, uint8_t palettes, Bank& bank) {

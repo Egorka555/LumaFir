@@ -13,7 +13,7 @@ The [original GyverTwink build article](https://alexgyver.ru/gyvertwink/) descri
 | Branch protection | Fuse holders and suitably rated DC fuses to protect each wire/connector branch. Place near the source or distribution point. |
 | USB and tools | USB data cable, multimeter, insulated connectors or soldering tools, heat-shrink. |
 | Optional signal parts | Appropriate 3.3 V-input logic buffer such as a 5 V-powered 74AHCT125 for compatible 5 V data, decoupling at the buffer and series termination if recommended for the pixel wiring. Confirm the particular pixel’s data limits. |
-| Optional button | Original GyverTwink uses D3 (GPIO0) for the button. This LumaFir profile does not assign a button. GPIO0 held low at startup selects programming mode, so omit the original button from a new LumaFir build. |
+| Optional button | Momentary push button from D3 (GPIO0) to GND, as in the original GyverTwink drawings. Enable it with `#define GT_BUTTON_PIN 0` in `local_config.h` (firmware 0.6.1 or later). Single click: next effect. Double click: on/off. GPIO0 held low at power-up selects programming mode, so do not hold the button while plugging in. |
 
 ## D1 mini and NodeMCU wiring
 
@@ -26,6 +26,7 @@ GND ─────┬───────────────────�
          └───────────────────────────────── LED supply DC −
 LED supply DC + ── branch fuse ──────────── rated V+ of string
 Board USB ──────────────────────────────── controller power (single source)
+D3 / GPIO0 ── push button ───────────────── GND   (optional, GT_BUTTON_PIN 0)
 ```
 
 ```text

@@ -1,5 +1,7 @@
 # LumaFir
 
+This development branch adds rebuilt Snake and 3D Spiral effects. Both have software regression coverage; physical acceptance of this implementation is pending. See the [implementation report](docs/MOVING_EFFECTS.md).
+
 <img src="assets/branding/LumaFir_logo_black_outline.png" alt="LumaFir" width="144">
 
 **LumaFir — Open-Source 2D/3D LED Christmas Tree Controller**

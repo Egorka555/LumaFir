@@ -114,7 +114,7 @@ public:
         } else if (active_ && due(now, closeAt_)) {
             close(now);
         } else if (!active_ && due(now, nextOpen_)) {
-            active_ = WiFi.softAP("GyverTwink Setup", password_, 1, 0, 2);
+            active_ = WiFi.softAP("LumaFir Setup", password_, 1, 0, 2);
             if (active_) {
                 dns_.setErrorReplyCode(DNSReplyCode::NoError);
                 dnsReady_ = dns_.start(53, "*", WiFi.softAPIP());

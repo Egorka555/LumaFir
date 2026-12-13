@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LumaFir</string>
+    <string name="title_activity_main">LumaFir</string>
+    <string name="package_name">lt.lumafir.app</string>
+    <string name="custom_url_scheme">lt.lumafir.app</string>
+</resources>

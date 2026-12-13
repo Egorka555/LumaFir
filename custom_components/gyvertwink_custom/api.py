@@ -102,6 +102,7 @@ class Client:
         if type(data.get("api_version")) is not int or data["api_version"] != 1:
             raise ApiError("Unsupported device API version")
         self.effect_presets_supported = data.get("effect_presets") is True
+        self.preset_transactions = data.get("preset_transactions") is True
         await self.effects_catalog()
         return data.get("playlists") is True and data.get("preview") is True
 
@@ -133,11 +134,31 @@ class Client:
         )
 
     async def validate_preset_bank(self, device_id: str, effect: str, slots: list, palettes: int) -> None:
+        if getattr(self, "preset_transactions", False):
+            for slot in slots:
+                result = await self._preset_request(device_id, effect, {"validate_slot": slot, "validate_palettes": palettes})
+                if result.get("valid") is not True:
+                    raise ApiError("Controller did not validate a preset")
+            return
         result = await self._preset_request(device_id, effect, {"slots": slots, "validate_palettes": palettes})
         if result.get("valid") is not True:
             raise ApiError("Controller did not validate the preset bank")
 
     async def effect_presets(self, device_id: str, effect: str, payload: dict | None = None) -> list:
+        if getattr(self, "preset_transactions", False) and payload is not None and set(payload) == {"slots"}:
+            if not isinstance(payload["slots"], list) or len(payload["slots"]) != 10:
+                raise ApiError("Invalid preset bank")
+            started = await self._preset_request(device_id, effect, {"operation": "begin"})
+            transaction = started.get("transaction")
+            if type(transaction) is not int or not transaction:
+                raise ApiError("Controller did not start the preset transaction")
+            for index, preset in enumerate(payload["slots"]):
+                result = await self._preset_request(device_id, effect, {
+                    "operation": "stage", "transaction": transaction, "slot": index, "preset": preset,
+                })
+                if result.get("valid") is not True:
+                    raise ApiError("Controller did not stage a preset")
+            payload = {"operation": "commit", "transaction": transaction}
         data = await self._preset_request(device_id, effect, payload)
         slots = data.get("slots")
         if not isinstance(slots, list) or len(slots) != 10 or any(
