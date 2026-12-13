@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "light_state.h"
+#include "pairing.h"
 
 namespace gyvertwink {
 constexpr uint32_t effectPresetAddress = 0x308000UL;
@@ -56,6 +57,7 @@ private:
                               address_ == 0x304000UL || address_ == 0x306000UL || address_ == settingsV3Address || address_ == settingsV4Address ||
                               address_ == settingsV5Address || address_ == spiralPresetsV5Address ||
                               address_ == settingsV6Address || address_ == spiralPresetsV6Address || address_ == snakePresetsAddress ||
+                              address_ == pairingAddress ||
                               (address_ >= effectPresetAddress &&
                                address_ < effectPresetAddress + effectCount * effectPresetStride &&
                                (address_ - effectPresetAddress) % effectPresetStride == 0);
