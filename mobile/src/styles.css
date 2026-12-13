@@ -187,3 +187,11 @@ label { display: block; }
 .preset-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .6rem; }
 .preset-form input { grid-column: 1 / -1; }
 .small-spinner { min-height: 3rem; }
+
+/* Stage 4: camera calibration */
+.segmented button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #1d1606; font-weight: 600; }
+.calibration video { display: block; width: 100%; max-height: 42vh; object-fit: contain; background: #0b1512; border-radius: 12px; margin: .5rem 0; }
+.calibration video[hidden], .calibration progress[hidden] { display: none; }
+.calibration progress { width: 100%; height: .5rem; accent-color: var(--gold); }
+.stack-buttons { flex-direction: column; }
+.stack-buttons button { width: 100%; }

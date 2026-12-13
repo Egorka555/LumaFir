@@ -78,6 +78,10 @@ export class LumaFirApi {
     this.technicalToken = technicalToken;
   }
 
+  get hasTechnicalToken() {
+    return this.technicalToken.length > 0;
+  }
+
   private async call<T>(method: DeviceRequest["method"], path: string, body?: unknown,
     options: { technical?: boolean; timeoutMs?: number } = {}): Promise<T> {
     const headers: Record<string, string> = {
@@ -187,6 +191,30 @@ export class LumaFirApi {
 
   activatePlaylist(playlist: number): Promise<LightState> {
     return this.call<LightState>("POST", "playback", { action: "activate", playlist });
+  }
+
+  // Calibration session: the tree goes dark and the playlist pauses; PUT
+  // lights one LED (index -1 = none); DELETE restores the normal effect. The
+  // controller ends an idle session itself after 12 s.
+  calibrationStart(): Promise<{ session: number; led_count: number }> {
+    return this.call("POST", "calibration", undefined, { technical: true });
+  }
+
+  calibrationLed(session: number, index: number): Promise<{ index: number }> {
+    return this.call("PUT", "calibration", { session, index }, { technical: true });
+  }
+
+  calibrationFinish(session: number): Promise<{ restored: boolean }> {
+    return this.call("DELETE", "calibration", { session }, { technical: true });
+  }
+
+  // The controller's current map as packed bytes in hex (empty when none).
+  spatialMap(): Promise<{ dimensions: number; points: string }> {
+    return this.call("GET", "spatial-map", undefined, { technical: true, timeoutMs: 8000 });
+  }
+
+  saveSpatialMap(map: { dimensions: number; points: string }): Promise<{ dimensions: number; led_count: number }> {
+    return this.call("PUT", "spatial-map", map, { technical: true, timeoutMs: 10000 });
   }
 
   // The OTA status read is harmless and needs the technical token, so it

@@ -50,8 +50,25 @@ Lithuanian, English.
 - Favourites and palettes are saved with `PUT /api/v1/effects-library`
   (the whole library at once), presets with `PUT /api/v1/effect-presets`.
 
-Later stages: new garland setup through the `GyverTwink Setup` access point,
-camera calibration (2D/3D).
+## Stage 4
+
+- Camera calibration (Device tab, needs the technical token). Same method as
+  the Studio calibration card: the controller lights one LED at a time
+  (`POST/PUT/DELETE /api/v1/calibration`), the phone's back camera finds it
+  (Studio `vision.mjs`), and the captured view is kept on the phone.
+- A 2D map from one front view, or a 3D map from left, front and right views.
+  The 3D solver is a TypeScript port of the Home Assistant NumPy solver
+  (`src/linalg.ts`, `src/solver.ts`), with the same thresholds, data formats
+  and map packing, checked on the same synthetic scene as
+  `tests/calibration.py`.
+- Sending a map (`PUT /api/v1/spatial-map`) first saves the controller's
+  current map on the phone; "Restore the previous map" writes it back.
+- Android asks for the camera permission on first use.
+
+Not yet verified with a real scan: the PC has no camera, and the calibration
+session and map write were not run on the controller.
+
+Later stage: new garland setup through the `GyverTwink Setup` access point.
 
 ## Shared code with Studio
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Phone app 0.4.0 (stage 4)
+
+- Camera calibration on the phone: scan a 2D view or three 3D views with the back camera while the controller lights LEDs one by one, build the 3D map on the phone with a TypeScript port of the Home Assistant solver, send the 2D or 3D map to the controller, and restore the map the controller had before. The solver passes the same synthetic three-view test as `tests/calibration.py` and builds a 395-LED map in about 0.2 s in the browser. Not yet verified with a real scan or on the controller.
+
 ## Phone app 0.3.0 (stage 3)
 
 - Favourites, palettes and effect presets. A star on each effect marks a favourite. A palettes sheet creates, edits and deletes the four custom palettes. The effect settings sheet loads, saves, renames and deletes the effect's ten presets, and a change made meanwhile from another device is refused, not overwritten. Verified against the controller: a favourite, a palette and a preset were created, changed and removed, and the library, the snowfall presets, playlists and schedule matched the backup byte for byte.

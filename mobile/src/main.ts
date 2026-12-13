@@ -1,6 +1,7 @@
 import "./styles.css";
 import { ApiError, identify, LumaFirApi, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
 import { renderAutomation, resetAutomation } from "./automation-view.ts";
+import { openCalibration } from "./calibration-view.ts";
 import { localNetworks, scan } from "./discovery.ts";
 import { openPalettes, paletteName, renderPresets } from "./library-view.ts";
 import { paletteChoices, toggleFavorite } from "./library.ts";
@@ -598,6 +599,10 @@ function deviceTab() {
       <dl class="facts">${rows.map(([key, value]) => `<dt>${escape(t(key))}</dt><dd>${escape(value)}</dd>`).join("")}</dl>
     </section>
     <section class="card stack">
+      <button id="calibrate" class="primary" ${caps?.calibration ? "" : "disabled"}>${escape(t("calib.open"))}</button>
+      <p class="muted small">${escape(t(!caps?.calibration ? "calib.unavailable" : app.api?.hasTechnicalToken ? "calib.openHelp" : "calib.needTechnical"))}</p>
+    </section>
+    <section class="card stack">
       <label class="field">${escape(t("device.language"))} ${languagePicker()}</label>
       <button id="tokens">${escape(t("device.tokens"))}</button>
       <button id="switch">${escape(t("device.switch"))}</button>
@@ -618,6 +623,14 @@ function bindDevice() {
   };
   bindLanguagePicker(renderRemote);
   $(root, "#tokens").onclick = () => showConnect(device.host, device);
+  $(root, "#calibrate").onclick = () => {
+    if (!app.api) return;
+    if (!app.api.hasTechnicalToken) return toast(app.t("calib.needTechnical"), "error");
+    openCalibration($(root, "#sheet"), {
+      t: app.t, api: app.api, deviceId: device.id, studio: studioUrl,
+      onClose: () => void refresh(true),
+    });
+  };
   $(root, "#switch").onclick = () => { localStorage.removeItem("lumafir.active"); showDevices(); };
   $(root, "#forget").onclick = async () => {
     if (!window.confirm(app.t("device.forgetConfirm"))) return;
