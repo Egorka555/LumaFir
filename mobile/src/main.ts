@@ -1,5 +1,6 @@
 import "./styles.css";
 import { ApiError, identify, LumaFirApi, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
+import { renderAutomation, resetAutomation } from "./automation-view.ts";
 import { localNetworks, scan } from "./discovery.ts";
 import { createTranslator, errorText, languageOf, languages, type Language, type Translate } from "./i18n.ts";
 import { normalizeHost, subnetHosts } from "./net.ts";
@@ -15,7 +16,7 @@ interface AdvancedModule {
     onChange?: (values: unknown) => void): { read(): Record<string, unknown> } | null;
 }
 
-type Tab = "control" | "effects" | "device";
+type Tab = "control" | "effects" | "playlists" | "device";
 
 const app = {
   t: (key => key) as Translate,
@@ -222,6 +223,7 @@ async function openDevice(device: SavedDevice) {
   app.light = null;
   app.catalog = [];
   app.library = null;
+  resetAutomation();
   renderRemote();
   await refresh(true);
   startPolling();
@@ -259,7 +261,7 @@ async function refresh(full = false) {
     setOnline(true);
     const sheetOpen = !root.querySelector("#sheet")?.hasAttribute("hidden");
     const typing = document.activeElement?.id === "search" || document.activeElement?.id === "name";
-    if (full || (changed && !sheetOpen && !app.editing && !typing)) renderRemote();
+    if (full || (changed && !sheetOpen && !app.editing && !typing && app.tab !== "playlists")) renderRemote();
   } catch (error) {
     if (api !== app.api) return;
     if (error instanceof ApiError && error.code === "offline") setOnline(false);
@@ -304,9 +306,10 @@ function renderRemote() {
       <span class="dot ${app.online ? "on" : ""}" title="${escape(app.online ? "online" : t("control.offline"))}"></span>
     </header>
     <div id="offline" class="banner" ${app.online || !app.light ? "hidden" : ""}>${escape(t("control.offline"))} · ${escape(t("control.reconnecting"))}</div>
-    <main class="page" id="page">${app.tab === "control" ? controlTab() : app.tab === "effects" ? effectsTab() : deviceTab()}</main>
+    <main class="page" id="page">${app.tab === "control" ? controlTab() : app.tab === "effects" ? effectsTab()
+      : app.tab === "playlists" ? `<div id="automation"></div>` : deviceTab()}</main>
     <nav class="tabs">
-      ${(["control", "effects", "device"] as Tab[]).map(tab => `<button data-tab="${tab}" ${tab === app.tab ? 'aria-current="page"' : ""}>
+      ${(["control", "effects", "playlists", "device"] as Tab[]).map(tab => `<button data-tab="${tab}" ${tab === app.tab ? 'aria-current="page"' : ""}>
         <span class="icon icon-${tab}" aria-hidden="true"></span>${escape(t("nav." + tab))}</button>`).join("")}
     </nav>
     <div id="sheet" class="sheet" hidden></div>`;
@@ -317,7 +320,18 @@ function renderRemote() {
   }
   if (app.tab === "control") bindControl();
   else if (app.tab === "effects") bindEffects();
+  else if (app.tab === "playlists") bindAutomation();
   else bindDevice();
+}
+
+function bindAutomation() {
+  if (!app.api) return;
+  renderAutomation($(root, "#automation"), {
+    t: app.t, api: app.api, catalog: app.catalog, light: app.light,
+    activate: async playlist => {
+      await command(api => api.activatePlaylist(playlist));
+    },
+  });
 }
 
 function effectName(id: string) {

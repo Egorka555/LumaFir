@@ -23,8 +23,21 @@ Lithuanian, English.
 - Device: firmware, LED count, map, calibration availability, name, tokens,
   language.
 
-Later stages: playlists and schedule editor, presets and palettes, new garland
-setup through the `GyverTwink Setup` access point, camera calibration (2D/3D).
+## Stage 2
+
+- Playlists tab: the four playlists with default duration, transition,
+  shuffle and favourites-only; up to 12 steps each with effect, own duration,
+  favourite and skip, reordering, add and remove; start a playlist. Saving
+  replaces all playlists at once (`PUT /api/v1/playlists`) and the controller
+  restarts the playing playlist from its first step.
+- Weekly schedule: enable, POSIX time zone (suggested from the phone's zone),
+  up to 14 on/off events with time and days (`PUT /api/v1/schedule`).
+- Edits stay local until saved. The app checks the firmware's limits first:
+  durations, at most 12 steps, the playing playlist keeps a playable step,
+  every event has a day, no two events at the same time on the same day.
+
+Later stages: presets and palettes, new garland setup through the
+`GyverTwink Setup` access point, camera calibration (2D/3D).
 
 ## Shared code with Studio
 

@@ -1,3 +1,4 @@
+import type { Playlist, Schedule } from "./automation.ts";
 import { send, type DeviceRequest } from "./transport.ts";
 
 // Client for the LumaFir firmware HTTP API v1 (firmware/src/main.cpp,
@@ -52,11 +53,6 @@ export interface Library {
   palettes: ({ name: string } | null)[];
   presets: ({ name: string; effect: string; settings: EffectSettings } | null)[];
   favorites: string[];
-}
-
-export interface Playlist {
-  name?: string;
-  [key: string]: unknown;
 }
 
 export class ApiError extends Error {
@@ -132,8 +128,26 @@ export class LumaFirApi {
     return this.call<Library>("GET", "effects-library", undefined, { timeoutMs: 6000 });
   }
 
-  playlists(): Promise<{ playlists: Playlist[] }> {
-    return this.call("GET", "playlists", undefined, { timeoutMs: 6000 });
+  async playlists(): Promise<Playlist[]> {
+    const data = await this.call<{ playlists: Playlist[] }>("GET", "playlists", undefined, { timeoutMs: 6000 });
+    if (!Array.isArray(data.playlists)) throw new ApiError("invalid");
+    return data.playlists;
+  }
+
+  // Replaces all four playlists; the controller restarts playback.
+  async savePlaylists(playlists: Playlist[]): Promise<Playlist[]> {
+    const data = await this.call<{ playlists: Playlist[] }>("PUT", "playlists", { playlists }, { timeoutMs: 8000 });
+    if (!Array.isArray(data.playlists)) throw new ApiError("invalid");
+    return data.playlists;
+  }
+
+  schedule(): Promise<Schedule> {
+    return this.call<Schedule>("GET", "schedule", undefined, { timeoutMs: 6000 });
+  }
+
+  saveSchedule(schedule: Schedule): Promise<Schedule> {
+    const { enabled, timezone, events } = schedule;
+    return this.call<Schedule>("PUT", "schedule", { enabled, timezone, events }, { timeoutMs: 8000 });
   }
 
   preview(effect: string, settings: EffectSettings, seconds = 30): Promise<LightState> {

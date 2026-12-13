@@ -1,5 +1,9 @@
 # Changelog
 
+## Phone app 0.2.0 (stage 2)
+
+- Playlists tab: edit the four playlists (duration, transition, shuffle, favourites-only, up to 12 steps with effect, own duration, favourite, skip and order), start a playlist, and edit the weekly schedule (enable, POSIX time zone suggested from the phone, up to 14 on/off events by time and weekday). Edits stay on the phone until saved and are checked against the firmware's limits first. Verified against the controller: playlist and schedule changes were saved, read back and restored, and the controller data matched the backup byte for byte.
+
 ## Phone app 0.1.0 (stage 1)
 
 - New Android app in `mobile/` (Capacitor + TypeScript) for direct control of a LumaFir controller over Wi‑Fi in Russian, Lithuanian and English: subnet discovery or manual address, app and technical tokens kept in Android secure storage, power, brightness, playlist transport, effect catalog and effect settings with a 30-second preview, then keep or cancel. Advanced effect options and translations are shared with Studio. Verified from a PC against the controller with firmware 0.6.1. See [mobile/README.md](mobile/README.md).
