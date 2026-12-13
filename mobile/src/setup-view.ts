@@ -1,5 +1,5 @@
 // Screens for adding a new garland through its setup access point:
-// join "GyverTwink Setup", pick the home network and type its password,
+// join "LumaFir Setup", pick the home network and type its password,
 // send them, return to the home network and find the garland there.
 
 import { localNetworks, scan } from "./discovery.ts";

@@ -1,8 +1,12 @@
 # Changelog
 
+## Firmware 0.6.2
+
+- The temporary setup network is now called `LumaFir Setup` (was `GyverTwink Setup`). The example hostname is `lumafir`. The phone app 0.5.0 joins `LumaFir Setup`, so a controller needs firmware 0.6.2 for setup from the phone.
+
 ## Phone app 0.5.0 (stage 5)
 
-- New garland setup through the controller's `GyverTwink Setup` access point: the phone joins it, lists the networks the controller sees, sends the home Wi‑Fi name and password with the portal's one-time nonce, returns to the home network and finds the new controller there. Not yet verified with a controller in setup mode.
+- New garland setup through the controller's `LumaFir Setup` access point: the phone joins it, lists the networks the controller sees, sends the home Wi‑Fi name and password with the portal's one-time nonce, returns to the home network and finds the new controller there. Not yet verified with a controller in setup mode.
 - The launcher icon is now the Home Assistant brand icon.
 
 ## Phone app 0.4.0 (stage 4)

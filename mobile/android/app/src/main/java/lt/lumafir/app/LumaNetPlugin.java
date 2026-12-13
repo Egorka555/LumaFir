@@ -18,7 +18,7 @@ import java.net.Inet4Address;
 
 /**
  * Network helpers: the phone's Wi-Fi IPv4 address for the controller scan, and
- * joining a new garland's "GyverTwink Setup" access point. That network has no
+ * joining a new garland's "LumaFir Setup" access point. That network has no
  * internet, so after joining, the app process is bound to it until leaveSetup.
  */
 @CapacitorPlugin(name = "LumaNet")
@@ -67,7 +67,7 @@ public class LumaNetPlugin extends Plugin {
             call.reject("Android 10 or newer is needed", "setup_old_android");
             return;
         }
-        String ssid = call.getString("ssid", "GyverTwink Setup");
+        String ssid = call.getString("ssid", "LumaFir Setup");
         String password = call.getString("password", "");
         int timeoutMs = call.getInt("timeoutMs", 60000);
         ConnectivityManager manager = manager();

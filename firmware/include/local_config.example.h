@@ -14,7 +14,7 @@
 #define GT_API_TOKEN ""
 // Optional separate token for temporary calibration commands.
 // #define GT_CALIBRATION_TOKEN ""
-#define GT_HOSTNAME "gyvertwink-custom-mvp"
+#define GT_HOSTNAME "lumafir"
 #define GT_LED_COUNT 395
 #define GT_LED_PIN 5
 #define GT_LED_TYPE WS2812

@@ -1,4 +1,4 @@
-"""Install a verified GyverTwink ESP8266 image on the local network."""
+"""Install a verified LumaFir ESP8266 image on the local network."""
 
 import argparse
 from datetime import datetime

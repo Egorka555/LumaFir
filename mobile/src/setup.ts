@@ -1,4 +1,4 @@
-// New garland setup through its temporary "GyverTwink Setup" access point
+// New garland setup through its temporary "LumaFir Setup" access point
 // (firmware/include/setup_portal.h). A controller that cannot reach Wi-Fi for
 // a minute opens the access point for 5 minutes; its portal at 192.168.4.1
 // lists nearby networks and takes the home network name and password with a
@@ -8,7 +8,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { native, send } from "./transport.ts";
 
-export const setupSsid = "GyverTwink Setup";
+export const setupSsid = "LumaFir Setup";
 export const portalHost = "192.168.4.1";
 
 interface SetupPlugin {

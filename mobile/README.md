@@ -71,7 +71,7 @@ result and the map write were not checked on the controller.
 ## Stage 5
 
 - New garland setup ("Set up a new garland" in the garland list). A
-  controller that cannot reach Wi‑Fi opens the `GyverTwink Setup` access
+  controller that cannot reach Wi‑Fi opens the `LumaFir Setup` access
   point a minute after start, for 5 minutes (`firmware/include/setup_portal.h`).
 - The app asks Android to join that network (`WifiNetworkSpecifier`, Android
   10+, the system shows its own dialog) and binds itself to it, as it has no
