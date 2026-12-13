@@ -10,7 +10,7 @@
     "dev": "npm run sync-studio && vite --host 127.0.0.1",
     "build": "npm run sync-studio && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.ts\"",
     "android": "npm run build && cap sync android"
   },
   "dependencies": {
