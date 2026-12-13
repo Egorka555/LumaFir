@@ -1,7 +1,7 @@
 {
   "name": "lumafir-mobile",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "LumaFir phone app: local control of a LumaFir (GyverTwink-compatible) ESP8266 garland",
   "type": "module",
   "license": "MIT",

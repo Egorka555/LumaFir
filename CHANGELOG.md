@@ -1,5 +1,9 @@
 # Changelog
 
+## Phone app 0.3.0 (stage 3)
+
+- Favourites, palettes and effect presets. A star on each effect marks a favourite. A palettes sheet creates, edits and deletes the four custom palettes. The effect settings sheet loads, saves, renames and deletes the effect's ten presets, and a change made meanwhile from another device is refused, not overwritten. Verified against the controller: a favourite, a palette and a preset were created, changed and removed, and the library, the snowfall presets, playlists and schedule matched the backup byte for byte.
+
 ## Phone app 0.2.0 (stage 2)
 
 - Playlists tab: edit the four playlists (duration, transition, shuffle, favourites-only, up to 12 steps with effect, own duration, favourite, skip and order), start a playlist, and edit the weekly schedule (enable, POSIX time zone suggested from the phone, up to 14 on/off events by time and weekday). Edits stay on the phone until saved and are checked against the firmware's limits first. Verified against the controller: playlist and schedule changes were saved, read back and restored, and the controller data matched the backup byte for byte.

@@ -166,3 +166,24 @@ label { display: block; }
 .days button[aria-pressed=true] { background: var(--pine); border-color: var(--pine); font-weight: 600; }
 .link { background: none; border: 0; color: var(--gold); padding: .2rem 0; min-height: 36px; text-align: start; }
 .card > .wide { margin: .2rem 0 .6rem; }
+
+/* Stage 3: favourites, palettes, presets */
+.search-row { display: flex; gap: .5rem; align-items: start; }
+.search-row .search { flex: 1; min-width: 0; }
+.effect-side { display: flex; flex-direction: column; border-inline-start: 1px solid var(--line); }
+.effect-side button { flex: 1; min-width: 48px; border: 0; border-radius: 0; background: none; font-size: 1.15rem; }
+.effect-side button + button { border-top: 1px solid var(--line); }
+.effect-star[aria-pressed=true] { color: var(--gold); }
+.swatch { display: block; height: 1.1rem; border-radius: 6px; border: 1px solid var(--line); }
+.swatch.big { height: 2.2rem; margin-bottom: .8rem; }
+.palette-row { gap: .35rem; }
+.stops { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .4rem; }
+.stops li { display: flex; align-items: center; gap: .6rem; }
+.stops input[type=color] { width: 3.2rem; height: 2.6rem; padding: .15rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+.stops span { flex: 1; }
+.presets-box { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.presets .preset { display: flex; gap: .4rem; }
+.presets .preset .row-button { flex: 1; min-width: 0; }
+.preset-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .6rem; }
+.preset-form input { grid-column: 1 / -1; }
+.small-spinner { min-height: 3rem; }

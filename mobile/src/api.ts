@@ -1,4 +1,7 @@
 import type { Playlist, Schedule } from "./automation.ts";
+import { libraryPayload, presetSlots, type EffectPreset, type Library } from "./library.ts";
+
+export type { Library };
 import { send, type DeviceRequest } from "./transport.ts";
 
 // Client for the LumaFir firmware HTTP API v1 (firmware/src/main.cpp,
@@ -47,12 +50,6 @@ export interface CatalogItem {
   dimensions: number;
   ready: boolean;
   settings?: EffectSettings;
-}
-
-export interface Library {
-  palettes: ({ name: string } | null)[];
-  presets: ({ name: string; effect: string; settings: EffectSettings } | null)[];
-  favorites: string[];
 }
 
 export class ApiError extends Error {
@@ -126,6 +123,28 @@ export class LumaFirApi {
 
   library(): Promise<Library> {
     return this.call<Library>("GET", "effects-library", undefined, { timeoutMs: 6000 });
+  }
+
+  // Replaces palettes, library presets and favourites in one request.
+  saveLibrary(library: Library): Promise<Library> {
+    return this.call<Library>("PUT", "effects-library", libraryPayload(library), { timeoutMs: 8000 });
+  }
+
+  async effectPresets(effect: string): Promise<(EffectPreset | null)[]> {
+    const data = await this.call<{ slots: (EffectPreset | null)[] }>("GET",
+      "effect-presets?effect=" + encodeURIComponent(effect), undefined, { timeoutMs: 6000 });
+    if (!Array.isArray(data.slots) || data.slots.length !== presetSlots) throw new ApiError("invalid");
+    return data.slots;
+  }
+
+  // One slot change. "expected" is the slot as last read: the controller
+  // refuses with 409 preset_changed if someone changed it meanwhile.
+  async changePreset(effect: string, slot: number, expected: EffectPreset | null,
+    change: { operation: "save"; preset: EffectPreset } | { operation: "rename"; name: string } | { operation: "delete" }) {
+    const data = await this.call<{ slots: (EffectPreset | null)[] }>("PUT",
+      "effect-presets?effect=" + encodeURIComponent(effect), { slot, expected, ...change }, { timeoutMs: 8000 });
+    if (!Array.isArray(data.slots) || data.slots.length !== presetSlots) throw new ApiError("invalid");
+    return data.slots;
   }
 
   async playlists(): Promise<Playlist[]> {

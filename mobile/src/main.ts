@@ -2,6 +2,8 @@ import "./styles.css";
 import { ApiError, identify, LumaFirApi, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
 import { renderAutomation, resetAutomation } from "./automation-view.ts";
 import { localNetworks, scan } from "./discovery.ts";
+import { openPalettes, paletteName, renderPresets } from "./library-view.ts";
+import { paletteChoices, toggleFavorite } from "./library.ts";
 import { createTranslator, errorText, languageOf, languages, type Language, type Translate } from "./i18n.ts";
 import { normalizeHost, subnetHosts } from "./net.ts";
 import {
@@ -415,8 +417,12 @@ function effectsTab() {
   if (!app.catalog.length) return `<div class="loading" aria-busy="true"></div>`;
   const query = app.query.toLowerCase();
   const groups = ["basic", "linear", "spatial"];
+  const favorites = new Set(app.library?.favorites || []);
   return `
-    <input id="search" type="search" class="search" placeholder="${escape(t("control.search"))}" value="${escape(app.query)}">
+    <div class="search-row">
+      <input id="search" type="search" class="search" placeholder="${escape(t("control.search"))}" value="${escape(app.query)}">
+      <button id="palettes" ${app.library ? "" : "disabled"}>${escape(t("lib.palettes"))}</button>
+    </div>
     ${groups.map(group => {
       const items = app.catalog.filter(item => (item.category || "basic") === group &&
         (!query || effectName(item.id).toLowerCase().includes(query)));
@@ -427,7 +433,11 @@ function effectsTab() {
             <strong>${escape(effectName(item.id))}</strong>
             <span>${escape(item.ready ? t("effectDescription." + item.id) : t("control.needsMap", { dimensions: item.dimensions }))}</span>
           </button>
-          ${item.ready ? `<button class="effect-tune" data-tune="${escape(item.id)}" aria-label="${escape(t("control.configure"))}">⚙</button>` : ""}
+          <div class="effect-side">
+            <button class="effect-star" data-star="${escape(item.id)}" aria-pressed="${favorites.has(item.id)}"
+              aria-label="${escape(t("effects.star.name"))}" ${app.library ? "" : "disabled"}>${favorites.has(item.id) ? "★" : "☆"}</button>
+            ${item.ready ? `<button class="effect-tune" data-tune="${escape(item.id)}" aria-label="${escape(t("control.configure"))}">⚙</button>` : ""}
+          </div>
         </article>`).join("")}</div>`;
     }).join("")}`;
 }
@@ -446,24 +456,41 @@ function bindEffects() {
   for (const button of root.querySelectorAll<HTMLElement>("[data-tune]")) {
     button.onclick = () => void openSettings(button.dataset.tune!);
   }
+  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-star]")) {
+    button.onclick = async () => {
+      if (!app.api || !app.library) return;
+      button.disabled = true;
+      try {
+        app.library = await app.api.saveLibrary(toggleFavorite(app.library, button.dataset.star!));
+      } catch (error) {
+        toast(errorText(error, app.t), "error");
+      }
+      renderRemote();
+    };
+  }
+  const palettes = root.querySelector<HTMLElement>("#palettes");
+  if (palettes) palettes.onclick = () => {
+    if (!app.api || !app.library) return;
+    openPalettes($(root, "#sheet"), {
+      t: app.t, api: app.api, library: app.library,
+      setLibrary: library => { app.library = library; },
+    }, renderRemote);
+  };
 }
 
 // Effect settings: changes are tried on the tree with a 30 s preview, then
 // kept (PUT /preview) or cancelled (DELETE /preview), as in Studio.
-async function openSettings(effect: string) {
+async function openSettings(effect: string, loaded?: EffectSettings) {
   const { t } = app;
   const item = app.catalog.find(entry => entry.id === effect);
   if (!item || !app.light) return;
   const advanced = (await import(/* @vite-ignore */ studioUrl("advanced-options.mjs"))) as AdvancedModule;
-  const base: EffectSettings = app.light.effect === effect
+  const base: EffectSettings = loaded ? structuredClone(loaded) : app.light.effect === effect
     ? { speed: app.light.speed, scale: app.light.scale, reverse: app.light.reverse, palette: app.light.palette, options: app.light.options }
     : item.settings ?? { speed: 50, scale: 100, reverse: false, palette: 0 };
   const visible = advanced.commonFields[effect];
   const show = (field: string) => !visible || visible.includes(field);
-  const palettes: [number, string][] = [
-    ...[0, 1, 2, 3].map(i => [i, t("palette." + i)] as [number, string]),
-    ...(app.library?.palettes || []).flatMap((entry, i) => entry ? [[4 + i, entry.name] as [number, string]] : []),
-  ];
+  const palettes: [number, string][] = paletteChoices(app.library).map(id => [id, paletteName(id, app.library, t)]);
   const sheet = $(root, "#sheet");
   sheet.innerHTML = `
     <div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -480,6 +507,7 @@ async function openSettings(effect: string) {
           <select id="palette">${palettes.map(([value, name]) => `<option value="${value}" ${value === base.palette ? "selected" : ""}>${escape(name)}</option>`).join("")}</select></label>` : ""}
       </div>
       <div id="advanced" class="row advanced"></div>
+      <div id="presets" class="presets-box"></div>
       <p class="muted small" id="previewNote" hidden>${escape(t("sheet.previewing"))}</p>
       <div class="button-row sticky">
         <button id="tryIt" class="primary">${escape(t("effects.preview.name"))}</button>
@@ -531,6 +559,13 @@ async function openSettings(effect: string) {
   }
   const close = () => { sheet.hidden = true; sheet.innerHTML = ""; renderRemote(); };
   $(sheet, "#closeSheet").onclick = close;
+  if (app.api) void renderPresets($(sheet, "#presets"), {
+    t, api: app.api, effect, read,
+    load: settings => {
+      const wasPreviewing = previewing;
+      void openSettings(effect, settings).then(() => { if (wasPreviewing) $(root, "#tryIt").click(); });
+    },
+  });
   sheet.onclick = event => { if (event.target === sheet) close(); };
   $(sheet, "#tryIt").onclick = () => void startPreview();
   $(sheet, "#cancelPreview").onclick = async () => {

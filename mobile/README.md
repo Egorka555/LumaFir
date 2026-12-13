@@ -36,8 +36,22 @@ Lithuanian, English.
   durations, at most 12 steps, the playing playlist keeps a playable step,
   every event has a day, no two events at the same time on the same day.
 
-Later stages: presets and palettes, new garland setup through the
-`GyverTwink Setup` access point, camera calibration (2D/3D).
+## Stage 3
+
+- Favourites: a star on every effect in the Effects tab. Favourite effects
+  are the quick buttons on the remote screen.
+- Palettes: the four built-in palettes and four custom slots. Create, edit
+  (2 to 8 colours spread evenly, optional hard edges) and delete a custom
+  palette. Custom palettes can be picked in effect settings.
+- Effect presets: the effect settings sheet lists the effect's ten preset
+  slots. Load one into the editor, save the current settings under a name,
+  rename or delete. Each change sends the slot as last read, so a change made
+  meanwhile from Studio is refused (`409 preset_changed`) instead of lost.
+- Favourites and palettes are saved with `PUT /api/v1/effects-library`
+  (the whole library at once), presets with `PUT /api/v1/effect-presets`.
+
+Later stages: new garland setup through the `GyverTwink Setup` access point,
+camera calibration (2D/3D).
 
 ## Shared code with Studio
 
