@@ -71,6 +71,10 @@ Solid is also available for steady light and color-order checks.
 
 If you enjoy LumaFir, you’re welcome to buy the developer a coffee or support ongoing work through [Revolut](https://revolut.me/petrovskij), or with the **Sponsor** button at the top of this page. Support is entirely optional and the project is free to use.
 
+Scan to send money through Revolut, even without a Revolut account:
+
+<img src="docs/images/revolut-qr.png" alt="Revolut QR code for @petrovskij" width="220">
+
 ## Credits & Licenses
 
 [AlexGyver’s GyverTwink](https://github.com/AlexGyver/GyverTwink) provided the concept, original firmware and wiring references. [greed54’s HA integration and extended firmware](https://github.com/Greed54/ha-gyver-twink) informed the Home Assistant panel and control approach. [AlexGyver’s FireFX](https://github.com/AlexGyver/FireFX) provided ideas for the spatial fire renderer. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and asset terms.

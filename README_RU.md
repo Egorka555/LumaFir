@@ -71,6 +71,10 @@ LumaFir — независимый открытый проект на основ
 
 Если проект понравился, вы можете угостить разработчика кофе или добровольно поддержать работу через [Revolut](https://revolut.me/petrovskij) или кнопкой **Sponsor** вверху страницы. Поддержка необязательна, проект полностью бесплатен.
 
+Отсканируйте код, чтобы перевести деньги через Revolut, даже без аккаунта Revolut:
+
+<img src="docs/images/revolut-qr.png" alt="QR-код Revolut для @petrovskij" width="220">
+
 ## Авторы и лицензии
 
 [AlexGyver / GyverTwink](https://github.com/AlexGyver/GyverTwink) — исходная идея, прошивка и схемы. [greed54 / ha-gyver-twink](https://github.com/Greed54/ha-gyver-twink) — основа части панели и интеграции. [AlexGyver / FireFX](https://github.com/AlexGyver/FireFX) — источник идей для пространственного огня. См. [MIT License](LICENSE) и [уведомления о сторонних материалах](THIRD_PARTY_NOTICES.md).
