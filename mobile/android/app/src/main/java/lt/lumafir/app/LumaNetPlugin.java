@@ -24,11 +24,14 @@ public class LumaNetPlugin extends Plugin {
         if (manager != null) {
             for (Network network : manager.getAllNetworks()) {
                 NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
-                if (capabilities == null || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue;
+                // A VPN running over Wi-Fi also reports TRANSPORT_WIFI; its tunnel address
+                // is not the home network, so only the Wi-Fi network itself is used.
+                if (capabilities == null || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
                 LinkProperties link = manager.getLinkProperties(network);
                 if (link == null) continue;
                 for (LinkAddress address : link.getLinkAddresses()) {
-                    if (address.getAddress() instanceof Inet4Address && !address.getAddress().isLoopbackAddress()) {
+                    if (address.getAddress() instanceof Inet4Address && address.getAddress().isSiteLocalAddress()) {
                         result.put("address", address.getAddress().getHostAddress());
                         result.put("prefixLength", address.getPrefixLength());
                         call.resolve(result);
