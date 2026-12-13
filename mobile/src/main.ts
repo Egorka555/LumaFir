@@ -291,6 +291,11 @@ function setOnline(online: boolean) {
   const banner = root.querySelector<HTMLElement>("#offline");
   if (banner) banner.hidden = online;
   root.classList.toggle("offline", !online);
+  const dot = root.querySelector<HTMLElement>(".dot");
+  if (dot) {
+    dot.classList.toggle("on", online);
+    dot.title = online ? "online" : app.t("control.offline");
+  }
 }
 
 async function command(action: (api: LumaFirApi) => Promise<LightState>, rerender = true) {
