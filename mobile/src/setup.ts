@@ -6,6 +6,7 @@
 // controller saves the network and closes the access point.
 
 import { registerPlugin } from "@capacitor/core";
+import { pairedTokens, type PairedTokens } from "./api.ts";
 import { native, send } from "./transport.ts";
 
 export const setupSsid = "LumaFir Setup";
@@ -66,6 +67,16 @@ export async function portalNetworks(attempts = 8): Promise<string[]> {
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
   return [];
+}
+
+// First setup only: the controller hands its tokens to the phone on its own
+// access point. Firmware before 0.7.0, or a controller that is already set
+// up, answers 404/403 and the user pairs later on the home network.
+export async function portalPair(nonce: string): Promise<PairedTokens | null> {
+  const reply = await send({
+    host: portalHost, method: "GET", path: "/setup/pair?nonce=" + encodeURIComponent(nonce), timeoutMs: 6000,
+  });
+  return reply.status === 200 ? pairedTokens(reply.data) : null;
 }
 
 export function credentialsProblem(ssid: string, password: string): string {

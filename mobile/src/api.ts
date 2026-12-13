@@ -38,6 +38,9 @@ export interface Capabilities {
   calibration: boolean;
   ota: boolean;
   setup_ap: boolean;
+  pairing?: boolean;
+  pairing_open?: boolean;
+  pairing_seconds?: number;
   [key: string]: unknown;
 }
 
@@ -76,6 +79,10 @@ export class LumaFirApi {
     this.token = token;
     this.deviceId = deviceId;
     this.technicalToken = technicalToken;
+  }
+
+  async openPairing(): Promise<{ open: boolean; seconds: number }> {
+    return this.call("POST", "pairing", { action: "open" });
   }
 
   get hasTechnicalToken() {
@@ -246,6 +253,33 @@ export function checkState(data: LightState, deviceId = ""): LightState {
 
 // Connect to a controller with an app token: proves the token and learns the
 // device id that every write must carry.
+export interface PairedTokens {
+  device_id: string;
+  api_token: string;
+  technical_token?: string;
+}
+
+export function pairedTokens(data: unknown): PairedTokens | null {
+  const value = data as Partial<PairedTokens> | null;
+  if (!value || typeof value.api_token !== "string" || value.api_token.length < 32 ||
+      typeof value.device_id !== "string" || !deviceIdPattern.test(value.device_id)) return null;
+  const technical = typeof value.technical_token === "string" && value.technical_token.length >= 32 ? value.technical_token : "";
+  return { device_id: value.device_id, api_token: value.api_token, technical_token: technical };
+}
+
+// Ask a controller on the home network for its tokens. It answers only while
+// its pairing window is open (after first setup, a 5 s button hold, or when
+// a paired phone opens it).
+export async function pairOverNetwork(host: string): Promise<PairedTokens> {
+  const reply = await send({ host, method: "POST", path: "/api/v1/pair", timeoutMs: 5000 });
+  if (reply.status === 0) throw new ApiError("offline");
+  const error = (reply.data as { error?: unknown } | null)?.error;
+  if (reply.status !== 200) throw new ApiError(typeof error === "string" ? error : `http_${reply.status}`, reply.status);
+  const tokens = pairedTokens(reply.data);
+  if (!tokens) throw new ApiError("invalid", reply.status);
+  return tokens;
+}
+
 export async function identify(host: string, token: string) {
   const api = new LumaFirApi(host, token);
   const capabilities = await api.capabilities();

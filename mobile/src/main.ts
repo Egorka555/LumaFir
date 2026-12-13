@@ -120,6 +120,20 @@ function showDevices() {
     app.scan.cancelled = true;
     openSetup({
       t, root, back: showDevices, found: host => showConnect(host),
+      paired: async (host, tokens) => {
+        try {
+          const { capabilities, state } = await identify(host, tokens.api_token);
+          const device: SavedDevice = { id: state.device_id, host, name: "LumaFir", firmware: capabilities.firmware_version, ledCount: capabilities.led_count };
+          await writeToken(device.id, "app", tokens.api_token);
+          await writeToken(device.id, "technical", tokens.technical_token ?? "");
+          saveDevice(device);
+          toast(t("connect.saved", { id: device.id }));
+          await openDevice(device);
+        } catch (error) {
+          toast(errorText(error, t), "error");
+          showConnect(host);
+        }
+      },
       knownHosts: () => savedDevices().map(item => item.host),
     });
   };
