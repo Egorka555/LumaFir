@@ -1,5 +1,9 @@
 # Changelog
 
+## Firmware 0.6.1
+
+- Program the optional physical button from the AlexGyver wiring (D3 / GPIO0 to GND), enabled with `GT_BUTTON_PIN` in `local_config.h`. A single click selects the next effect the controller can render, or the next cue when a playlist is active. A double click switches the garland on or off. The input is debounced (30 ms), single and double clicks are separated by a 350 ms window, and long presses (800 ms or more) and triple clicks are ignored. The button is inactive during OTA and calibration. Home Assistant shows the change on its next 5-second poll.
+
 ## Firmware 0.5.14 and Home Assistant 0.7.1
 
 - Audited Spiral against Issue #4. Added spacing, crossing priority/blending, manual color contrast, trail brightness and pause-on-fireworks controls. Fixed whole-helix rotation, zero rotation speed, paint ribbon width and palette use for rainbow spirals.

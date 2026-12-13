@@ -21,3 +21,7 @@
 // AlexGyver v1.2 default. Verify the physical strip with pure red, green and blue.
 #define GT_LED_ORDER GRB
 #define GT_LED_MAX_LEVEL 16
+// Optional push button between this GPIO and GND (AlexGyver scheme: D3 = GPIO0).
+// Single click: next effect (next cue of an active playlist). Double click: on/off.
+// GPIO0 also selects USB programming mode, so do not hold the button while powering up.
+// #define GT_BUTTON_PIN 0

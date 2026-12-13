@@ -6,6 +6,7 @@
 #include <Updater.h>
 #include <bearssl/bearssl_hash.h>
 
+#include "button_input.h"
 #include "calibration_session.h"
 #include "effect_render.h"
 #include "advanced_render.h"
@@ -24,7 +25,7 @@
 #endif
 
 namespace {
-constexpr char version[] = "0.6.0";
+constexpr char version[] = "0.6.1";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
@@ -264,6 +265,60 @@ void markChanged(uint32_t now) {
     savePending = true;
     saveAt = now + saveDelayMs;
 }
+
+#ifdef GT_BUTTON_PIN
+static_assert(GT_BUTTON_PIN != GT_LED_PIN, "Button and LED data must use different GPIO");
+gyvertwink::ClickButton button;
+
+bool buttonPressed() {
+    return digitalRead(GT_BUTTON_PIN) == LOW;  // Contact to GND, pull-up to 3.3 V.
+}
+
+// Double click: switch the garland on or off.
+void buttonTogglePower(uint32_t now) {
+    playback.endPreview(now);
+    state.on = !state.on;
+    playback.restartInterval(now);
+    markChanged(now);
+    render(now);
+}
+
+// Single click: next effect. An active playlist moves to its next cue,
+// otherwise the next effect that this controller can render is selected.
+void buttonNextEffect(uint32_t now) {
+    const bool previewEnded = playback.endPreview(now);
+    if (!state.on) {
+        if (previewEnded) render(now);
+        return;
+    }
+    if (config.active) {
+        playback.step(config, now, 1, ESP.random());
+    } else {
+        const uint8_t current = static_cast<uint8_t>(displayEffect());
+        for (uint8_t offset = 1; offset < gyvertwink::effectCount; ++offset) {
+            const auto candidate = static_cast<Effect>((current + offset) % gyvertwink::effectCount);
+            if (ready(candidate)) {
+                state.effect = candidate;
+                markChanged(now);
+                break;
+            }
+        }
+    }
+    render(now);
+}
+
+void buttonTick(uint32_t now) {
+    if (calibration.active()) {
+        button.begin(buttonPressed(), now);  // Calibration owns the LEDs; drop clicks.
+        return;
+    }
+    switch (button.tick(buttonPressed(), now)) {
+        case gyvertwink::ButtonEvent::Single: buttonNextEffect(now); break;
+        case gyvertwink::ButtonEvent::Double: buttonTogglePower(now); break;
+        case gyvertwink::ButtonEvent::None: break;
+    }
+}
+#endif
 
 void configureClock() {
     scheduleClock.reset();
@@ -1102,6 +1157,10 @@ void setup() {
     FastLED.addLeds<GT_LED_TYPE, GT_LED_PIN, GT_LED_ORDER>(pixels, GT_LED_COUNT);
     FastLED.setDither(0);
     render(millis());
+#ifdef GT_BUTTON_PIN
+    pinMode(GT_BUTTON_PIN, INPUT_PULLUP);
+    button.begin(buttonPressed(), millis());
+#endif
     deviceId = "esp8266-" + String(ESP.getChipId(), HEX);
     const bool savedWifi = config.wifiSsid[0];
     if (savedWifi || haveWifi) {
@@ -1186,6 +1245,9 @@ void loop() {
     benchmarkTick(now);
 #endif
     if (calibration.expired(now)) finishCalibration(now);
+#ifdef GT_BUTTON_PIN
+    buttonTick(now);
+#endif
     if (portal.tick(config, credentials.ssid, credentials.password, now)) markChanged(now);
     static uint32_t lastClockCheck = 0;
     if (config.schedule.enabled && now - lastClockCheck >= 1000) {
