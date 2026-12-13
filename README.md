@@ -69,7 +69,7 @@ Solid is also available for steady light and color-order checks.
 
 ## Support LumaFir
 
-If you enjoy LumaFir, you’re welcome to buy the developer a coffee or support ongoing work when a verified support option is available. Support is entirely optional and the project is free to use.
+If you enjoy LumaFir, you’re welcome to buy the developer a coffee or support ongoing work through [Revolut](https://revolut.me/petrovskij), or with the **Sponsor** button at the top of this page. Support is entirely optional and the project is free to use.
 
 ## Credits & Licenses
 
