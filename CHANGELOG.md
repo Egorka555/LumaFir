@@ -1,5 +1,9 @@
 # Changelog
 
+## Phone app 0.1.0 (stage 1)
+
+- New Android app in `mobile/` (Capacitor + TypeScript) for direct control of a LumaFir controller over Wi‑Fi in Russian, Lithuanian and English: subnet discovery or manual address, app and technical tokens kept in Android secure storage, power, brightness, playlist transport, effect catalog and effect settings with a 30-second preview, then keep or cancel. Advanced effect options and translations are shared with Studio. Verified from a PC against the controller with firmware 0.6.1. See [mobile/README.md](mobile/README.md).
+
 ## Firmware 0.6.1
 
 - Program the optional physical button from the AlexGyver wiring (D3 / GPIO0 to GND), enabled with `GT_BUTTON_PIN` in `local_config.h`. A single click selects the next effect the controller can render, or the next cue when a playlist is active. A double click switches the garland on or off. The input is debounced (30 ms), single and double clicks are separated by a 350 ms window, and long presses (800 ms or more) and triple clicks are ignored. The button is inactive during OTA and calibration. Home Assistant shows the change on its next 5-second poll.

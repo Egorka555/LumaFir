@@ -1,0 +1,68 @@
+# LumaFir phone app
+
+Android app (Capacitor + TypeScript) that controls a LumaFir controller directly
+over the home Wi‑Fi, without Home Assistant. Interface languages: Russian,
+Lithuanian, English.
+
+## Stage 1 (this version)
+
+- Finds controllers on the phone's Wi‑Fi subnet. The firmware has no mDNS, so
+  the app probes each address; a LumaFir controller answers an
+  unauthenticated request with `401 {"error":"unauthorized"}`. An address can
+  also be entered manually.
+- Asks for the app token (`GT_API_TOKEN`) and, optionally, the technical token
+  (`GT_CALIBRATION_TOKEN`). Both are checked against the controller and stored
+  in Android secure storage (Keystore). The tokens are compiled into the
+  firmware, so the app cannot change them on the device.
+- Remote: power, brightness, active playlist (previous / pause / next),
+  favourite effects.
+- Effects: catalog by category, effects that need a map are locked, effect
+  settings with a 30-second preview on the tree (`POST /api/v1/preview`), then
+  keep (`PUT`) or cancel (`DELETE`), exactly as in Studio. Advanced options are
+  rendered by Studio's own `advanced-options.mjs`.
+- Device: firmware, LED count, map, calibration availability, name, tokens,
+  language.
+
+Later stages: playlists and schedule editor, presets and palettes, new garland
+setup through the `GyverTwink Setup` access point, camera calibration (2D/3D).
+
+## Shared code with Studio
+
+`npm run sync-studio` copies `advanced-options.mjs`, `i18n.mjs`, `range.mjs`,
+`vision.mjs` and the locales from `custom_components/gyvertwink_custom/frontend`
+to `.studio/` (git-ignored). They are served and shipped unbundled at
+`/studio/`. App-only strings are in `src/locales/`.
+
+## Development on a PC
+
+```powershell
+cd mobile
+npm install
+$env:LUMAFIR_LOCAL_CONFIG = "D:\path\to\firmware\include\local_config.h"   # optional
+npm run dev
+```
+
+The browser cannot call the controller (no CORS), so the Vite dev server
+forwards `/__device/<private-ip>/…` to the controller and `/__net` reports the
+PC's LAN address for discovery. With `LUMAFIR_LOCAL_CONFIG` set, the token
+fields accept the placeholders `@local_config:GT_API_TOKEN#dev-only` and
+`@local_config:GT_CALIBRATION_TOKEN#dev-only`; the dev server substitutes the
+real values, so they never reach the browser. None of this is in the app build.
+
+`npm test` runs the unit tests, `npm run build` type-checks and builds.
+
+## Android build
+
+Requires JDK 21 and the Android SDK (platform 37, build-tools 37).
+
+```powershell
+cd mobile
+npm run android            # web build + cap sync
+cd android
+./gradlew assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+```
+
+The app talks to the controller through Capacitor's native HTTP, so plain HTTP
+on the LAN works (`network_security_config.xml` allows cleartext). The
+`LumaNet` plugin (`LumaNetPlugin.java`) reports the phone's Wi‑Fi IPv4 address
+for discovery. App data is excluded from Android backup.
