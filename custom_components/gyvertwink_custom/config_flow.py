@@ -9,7 +9,7 @@ from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
-from .api import ApiError, Client, InvalidToken, device_url
+from .api import ApiError, Client, InvalidToken, PairingClosed, device_url, pair
 from .const import CONF_CALIBRATION_TOKEN, DOMAIN, PROJECT_NAME
 
 _TOKEN_PATTERN = r"[A-Za-z0-9_-]{32,128}"
@@ -30,15 +30,24 @@ class CustomConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
             port = user_input[CONF_PORT]
-            token = user_input[CONF_TOKEN].strip()
+            token = user_input.get(CONF_TOKEN, "").strip()
             calibration_token = user_input.get(CONF_CALIBRATION_TOKEN, "").strip()
+            url = ""
             try:
                 url = device_url(host, port)
             except ValueError:
                 errors[CONF_HOST] = "invalid_host"
-            if re.fullmatch(_TOKEN_PATTERN, token) is None:
+            if not token and not errors:
+                # No token typed: pair with the controller (firmware 0.7.0+).
+                try:
+                    token, calibration_token = await pair(async_get_clientsession(self.hass), url)
+                except PairingClosed:
+                    errors["base"] = "pairing_closed"
+                except ApiError:
+                    errors["base"] = "cannot_connect"
+            if not errors and re.fullmatch(_TOKEN_PATTERN, token) is None:
                 errors[CONF_TOKEN] = "invalid_token_format"
-            if not _valid_calibration_token(calibration_token, token):
+            if not errors and not _valid_calibration_token(calibration_token, token):
                 errors[CONF_CALIBRATION_TOKEN] = "invalid_calibration_token"
             if not errors:
                 client = Client(async_get_clientsession(self.hass), url, token)
@@ -66,7 +75,7 @@ class CustomConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_PORT, default=80): vol.All(
                         vol.Coerce(int), vol.Range(min=1, max=65535)
                     ),
-                    vol.Required(CONF_TOKEN): _PASSWORD_INPUT,
+                    vol.Optional(CONF_TOKEN): _PASSWORD_INPUT,
                     vol.Optional(CONF_CALIBRATION_TOKEN): _PASSWORD_INPUT,
                 }
             ),

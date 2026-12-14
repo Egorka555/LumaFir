@@ -55,7 +55,8 @@
           "port": "HTTP port",
           "token": "API token",
           "calibration_token": "Calibration token"
-        }
+        },
+        "description": "Leave the tokens empty to pair automatically: right after setting up a new garland from the phone app, after holding the garland button for 5 seconds, or after “Open pairing” on a paired phone. Firmware 0.7.0 or newer."
       },
       "reconfigure": {
         "title": "Update calibration token",
@@ -69,7 +70,8 @@
       "invalid_token_format": "Use a token of 32–128 letters, digits, hyphens or underscores.",
       "invalid_auth": "The controller rejected the token.",
       "cannot_connect": "The v1 API did not return a compatible response.",
-      "invalid_calibration_token": "Use a separate calibration token with 32–128 letters, digits, hyphens or underscores."
+      "invalid_calibration_token": "Use a separate calibration token with 32–128 letters, digits, hyphens or underscores.",
+      "pairing_closed": "The controller is not accepting pairing now. Hold its button for 5 seconds or open pairing in the phone app, then submit again. Older firmware needs the tokens typed in."
     },
     "abort": {
       "already_configured": "This controller is already configured.",

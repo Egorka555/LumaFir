@@ -55,7 +55,8 @@
           "port": "HTTP prievadas",
           "token": "API prieigos raktas",
           "calibration_token": "Kalibravimo raktas"
-        }
+        },
+        "description": "Palikite raktus tuščius, kad susietumėte automatiškai: iškart po naujos girliandos nustatymo programėle, po 5 sekundžių mygtuko palaikymo arba po „Atverti susiejimą“ susietame telefone. Reikia 0.7.0 ar naujesnės programinės įrangos."
       },
       "reconfigure": {
         "title": "Atnaujinti kalibravimo raktą",
@@ -69,7 +70,8 @@
       "invalid_token_format": "Įveskite 32–128 lotyniškų raidžių, skaitmenų, brūkšnelių ar pabraukimo ženklų raktą.",
       "invalid_auth": "Valdiklis atmetė prieigos raktą.",
       "cannot_connect": "API v1 nepateikė suderinamo atsakymo.",
-      "invalid_calibration_token": "Naudokite atskirą 32–128 lotyniškų raidžių, skaitmenų, brūkšnelių ar pabraukimo ženklų raktą."
+      "invalid_calibration_token": "Naudokite atskirą 32–128 lotyniškų raidžių, skaitmenų, brūkšnelių ar pabraukimo ženklų raktą.",
+      "pairing_closed": "Valdiklis dabar nepriima susiejimo. 5 sekundes palaikykite jo mygtuką arba atverkite susiejimą programėlėje ir pateikite dar kartą. Senesnei programinei įrangai raktus reikia įvesti ranka."
     },
     "abort": {
       "already_configured": "Šis valdiklis jau sukonfigūruotas.",
