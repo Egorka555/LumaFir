@@ -40,8 +40,8 @@ int main() {
     {  // Validation rejects short, equal and blank tokens.
         AccessTokens tokens;
         assert(!validTokens(tokens));
-        strcpy(tokens.api, "0123456789abcdef0123456789abcdef");
-        strcpy(tokens.technical, "0123456789abcdef0123456789abcdef");
+        memset(tokens.api, 'a', 32);
+        memset(tokens.technical, 'a', 32);
         assert(!validTokens(tokens));
         tokens.technical[0] = 'X';
         assert(validTokens(tokens));
