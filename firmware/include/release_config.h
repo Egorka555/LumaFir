@@ -20,5 +20,9 @@
 #ifndef GT_LED_ORDER
 #define GT_LED_ORDER GRB
 #endif
-#define GT_LED_MAX_LEVEL 16
+// Full output, as on the reference tree. Size the power supply for it
+// (docs/hardware/README.md) and use the brightness control to stay inside it.
+#ifndef GT_LED_MAX_LEVEL
+#define GT_LED_MAX_LEVEL 255
+#endif
 #define GT_BUTTON_PIN 0

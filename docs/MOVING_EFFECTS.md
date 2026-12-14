@@ -1,65 +1,65 @@
-# «Змейка» и «3D-Спираль»: реализация и проверка
+# Snake and 3D Spiral: implementation and verification
 
-Разработка по [задаче №3](https://github.com/Egorka555/LumaFir/issues/3) и [задаче №4](https://github.com/Egorka555/LumaFir/issues/4), ветка `feature/snake-spiral-rebuild`. Прошивка 0.6.0, интеграция 0.8.1.
+Developed for [issue #3](https://github.com/Egorka555/LumaFir/issues/3) and [issue #4](https://github.com/Egorka555/LumaFir/issues/4) on the `feature/snake-spiral-rebuild` branch. Firmware 0.6.0, integration 0.8.1.
 
-**Статус: прошивка 0.6.0 установлена на ESP8266 с разрешения владельца; выполнены проверки API на устройстве. Интерфейс обновлён. Визуальная приёмка свечения и длительный прогон остаются открытыми.**
+**Status: firmware 0.6.0 was installed on the ESP8266 with the owner's permission and the API checks on the device passed. The interface is updated. Visual acceptance of the light output and a long run remain open.**
 
-## Алгоритмы
+## Algorithms
 
-| Требование | Реализация |
+| Requirement | Implementation |
 | --- | --- |
-| Змейка по кабелю | Индексы LED, независимые два встречных потока; движение повторяется через границы массива. Прямое/обратное направление, резкий/субпиксельный переход, равномерный/затухающий хвост. |
-| Независимые змейки | Длина 1–395 LED, скорость 0–395 LED/с, 1–5 змеек в каждом потоке, расстояние 0–395 LED; 0 означает равномерное распределение. Цвет, палитра или смена цвета на проходах — отдельно для каждого потока. |
-| Фон | Цвет и яркость 0–100%, отдельно от общего аппаратного ограничения яркости. |
-| Встречи | Проход со смешиванием/приоритетом, отскок со вспышкой, взрыв, случайный выбор среди отмеченных вариантов. Повторные столкновения и несколько встреч за один кадр. |
-| Салют | Общий ограниченный компонент: цвет, 100–10000 мс, интенсивность 0–100%, радиус 1–100%, до 40 искр, скорость 1–100%, затухание 0–100%, последующая пауза 0–10000 мс. По умолчанию движение всех потоков останавливается. После взрыва потоки возобновляются с начальных позиций. |
-| Настоящий XYZ | Салют проецирует пространственные частицы на реальные LED. Без действительной 3D-карты «Змейка» использует явно описанный 1D-взрыв вдоль кабеля. |
-| Спираль | Высота и азимут относительно центра XYZ-карты, 1–15 витков; порядок подключения не участвует в выборе траектории. Центр/ось определяются по границам сохранённых координат, поскольку формат карты хранит только XYZ. |
-| Четыре режима | Бегущий отрезок, цельная вращающаяся спираль, встречные потоки с взаимодействиями, двойная закраска. |
-| Параметры спирали | Длина/толщина 1–100%, 1–5 сегментов/дорожек на поток, раздельное расстояние; скорость 0–200% высоты/с, вращение 0–360°/с; независимые цвета, скорости и плавность, затухание хвостов, след и его яркость, радуга/палитра, направление движения и вращения. |
-| Расположение | Синхронная/независимая скорость, симметрия или ручная фаза. Для бегущих встречных потоков фаза задаёт сдвиг старта вдоль общей винтовой траектории; для цельного/закрашиваемого узора — угловой сдвиг лент. |
-| Пересечения | Ближайшая лента, приоритет первой/второй, смешивание. Двойная закраска проходит без столкновений. |
-| Завершения | Статичная выдержка → погаснуть → повтор; вращение → погаснуть → повтор; вращение → обратное развинчивание → повтор; бесконечное вращение; непрерывная перекраска новыми парами. |
-| Выдержка | Любое целое значение 0–30 секунд. Для первых трёх завершений отдельный настоящий интервал погашения 100–3000 мс, включая выдержку 0. |
-| Перекраска | После первого построения новая волна идёт снизу вверх, встречная — наоборот. Старый цвет каждого LED сохраняется до прихода волны. Автоматические контрастные пары либо ручной цикл 4/6/8 цветов; проверяется контраст внутри новой пары и с обоими предыдущими цветами. |
-| Отсутствие карты | Спираль недоступна без 3D-карты с пространственным объёмом; фиктивная индексовая спираль не запускается. Пустые сектора карты не заполняются вымышленными LED. |
-| HA | Оба эффекта в существующем каталоге. Основные настройки открыты, дополнительные разделены на геометрию, цвета, встречный поток, завершение и салют. Поля, названия и подсказки RU/LT/EN проверяются по JSON, сформированному прошивкой. |
-| Автономность | Вычисления ESP8266; предпросмотр, десять пресетов на эффект, плейлисты, расписание, сохранение настроек. |
+| Snake along the cable | LED indices, two independent opposing streams; motion wraps around the ends of the array. Forward/reverse direction, sharp/sub-pixel transition, even/fading tail. |
+| Independent snakes | Length 1–395 LEDs, speed 0–395 LEDs/s, 1–5 snakes per stream, spacing 0–395 LEDs; 0 means evenly spread. Colour, palette or colour change per pass, separately for each stream. |
+| Background | Colour and brightness 0–100 %, separate from the overall hardware brightness limit. |
+| Encounters | Pass through with blending/priority, bounce with a flash, explosion, random choice among the selected variants. Repeated collisions and several encounters in one frame. |
+| Firework | Shared bounded component: colour, 100–10000 ms, intensity 0–100 %, radius 1–100 %, up to 40 sparks, speed 1–100 %, fade 0–100 %, pause afterwards 0–10000 ms. By default all streams stop moving. After the explosion the streams resume from their start positions. |
+| True XYZ | The firework projects spatial particles onto the real LEDs. Without a valid 3D map, Snake uses an explicitly described 1D explosion along the cable. |
+| Spiral | Height and azimuth relative to the centre of the XYZ map, 1–15 turns; the wiring order plays no part in choosing the path. The centre/axis come from the bounds of the stored coordinates, because the map format stores only XYZ. |
+| Four modes | Running segment, solid rotating spiral, opposing streams with interactions, double fill. |
+| Spiral parameters | Length/thickness 1–100 %, 1–5 segments/tracks per stream, separate spacing; speed 0–200 % of the height per second, rotation 0–360°/s; independent colours, speeds and smoothness, tail fade, trail and its brightness, rainbow/palette, direction of motion and rotation. |
+| Placement | Synchronous/independent speed, symmetry or manual phase. For running opposing streams the phase shifts the start along the common helical path; for the solid/fill pattern it is the angular offset of the ribbons. |
+| Crossings | Nearest ribbon, priority of the first/second, blending. Double fill runs without collisions. |
+| Endings | Static hold → fade out → repeat; rotation → fade out → repeat; rotation → reverse unwinding → repeat; endless rotation; continuous recolouring with new pairs. |
+| Hold | Any whole number of seconds from 0 to 30. For the first three endings a separate real fade-out interval of 100–3000 ms, including a hold of 0. |
+| Recolouring | After the first build, a new wave runs bottom to top, the opposing one the other way. Each LED keeps its old colour until the wave arrives. Automatic contrasting pairs or a manual cycle of 4/6/8 colours; contrast is checked within the new pair and against both previous colours. |
+| No map | Spiral is unavailable without a 3D map with spatial volume; no fake index-based spiral is started. Empty sectors of the map are not filled with invented LEDs. |
+| HA | Both effects in the existing catalogue. The main settings are visible; the advanced ones are split into geometry, colours, opposing stream, ending and firework. Fields, names and hints in RU/LT/EN are checked against the JSON the firmware generates. |
+| Autonomy | Computed on the ESP8266; preview, ten presets per effect, playlists, schedule, saved settings. |
 
-## Сохранность и память
+## Data safety and memory
 
-Существующие числовые ID 0–10 сохранены; «Змейка» добавлена как ID 11. Предыдущая спираль заменена под прежним ID, чтобы сохранить ссылки из плейлистов и избранного.
+The existing numeric IDs 0–10 are kept; Snake is added as ID 11. The previous spiral is replaced under its old ID, so references from playlists and favourites still work.
 
-Старые настройки V3/V4/V5, Wi-Fi-параметры, палитры, плейлисты, расписание, избранное и прежние эффекты переносятся в V6. Значения прежней процентной скорости спирали преобразуются в новые физически понятные единицы. Старые банки спирали V4/V5 читаются отдельно. Старые сектора остаются нетронутыми; карта не переписывается миграцией. API-токены остаются в приватном профиле сборки, алгоритмы их не меняют.
+Old V3/V4/V5 settings, Wi‑Fi parameters, palettes, playlists, schedule, favourites and earlier effects migrate to V6. Values of the old percentage spiral speed are converted to the new physical units. The old V4/V5 spiral banks are read separately. The old sectors stay untouched; the migration does not rewrite the map. API tokens stay in the private build profile; the algorithms do not change them.
 
-Новые пары секторов: настройки V6 `0x330000`, спиральные пресеты `0x332000`, пресеты змейки `0x334000`. Применимы только к проверенному профилю 4 MiB с зарезервированными сырыми секторами. Другие файловые системы не должны занимать эти адреса. Журнал отказывается писать поверх чужих данных. `erase_flash` не используется.
+New sector pairs: V6 settings `0x330000`, spiral presets `0x332000`, snake presets `0x334000`. They apply only to the verified 4 MiB profile with reserved raw sectors. No other file system may occupy these addresses. The journal refuses to write over foreign data. `erase_flash` is not used.
 
-Рабочее состояние алгоритмов хранится в объединении: каждый обычный/предпросмотровый рендерер содержит только активный эффект. Размер одного рендерера — 2392 байта, двух — 4784 байта. Синхронные журналы используют один общий буфер сектора. Число потоков, частиц и центров взрыва ограничено; до пяти центров сохраняются одновременно, общий бюджет — 40 искр. Общий предел яркости `GT_LED_MAX_LEVEL` действует после смешивания и салюта.
+The algorithms' working state is kept in a union: each normal/preview renderer holds only the active effect. One renderer takes 2392 bytes, two take 4784 bytes. The synchronous journals share one sector buffer. The number of streams, particles and explosion centres is bounded; up to five centres are kept at once, with a total budget of 40 sparks. The overall brightness limit `GT_LED_MAX_LEVEL` applies after blending and the firework.
 
-Заполненный банк спирали занимает 9991 байт JSON, змейки — 6671 байт при тестовых именах. Ответы передаются по одному пресету. При восстановлении интеграция проверяет каждый пресет отдельным небольшим запросом, затем использует `begin → stage × 10 → commit`. До commit Flash не меняется; commit делает одну журнальную запись, проверяет все десять слотов, актуальность банка и палитры. Незавершённая передача истекает через 30 секунд. Старый протокол остаётся для прежних прошивок. Восстановление всей библиотеки из нескольких банков по-прежнему состоит из отдельных операций для каждого банка.
+A full spiral bank takes 9991 bytes of JSON, a snake bank 6671 bytes with the test names. Responses carry one preset at a time. On restore, the integration checks each preset with its own small request, then uses `begin → stage × 10 → commit`. Flash does not change before commit; commit makes one journal write and checks all ten slots, that the bank is current and the palette. An unfinished transfer expires after 30 seconds. The old protocol stays for earlier firmware. Restoring the whole library from several banks is still a separate operation per bank.
 
-## Проверки
+## Checks
 
-- Портативные C++11-тесты: все взаимодействия, случайный выбор только из разрешённых, повторные проходы и взрывы, несколько потоков, переполнение часов, направления, субпиксельное движение, 1D fallback; четыре пространственных режима, пять завершений и выдержки 0/5/10/30 с на нескольких циклах.
-- Перестановка кабельных индексов не меняет пространственную картину спирали. Проверяются отсутствие/вырожденность карты и контрастные циклы.
-- JSON-параметры обоих эффектов, диапазоны, десять пресетов, старые схемы, прерванная Flash-запись, совместное использование буфера журналов, передача банка и конфликты, переключение всех прежних сложных эффектов и копирование предпросмотра.
-- Локальный HA Core 2026.11.2 с эмулятором контроллера: каталог, оба эффекта, все режимы/завершения через предпросмотр, отдельные пресеты, резервирование/восстановление и плейлисты; штатные переводы атрибутов.
-- DOM-тест редактора на jsdom: каждый параметр из JSON прошивки имеет поле; переводы и подсказки на трёх языках; пять завершений, диапазоны, видимость, запрет пустого набора случайных взаимодействий.
-- Сборка ESP8266 со штатным таймингом и синтетическим полноценным профилем: RAM 58044/81920 байт, Flash 423128/1044464 байт. Профиль содержит случайные тестовые данные, не предназначен для установки. Публичный пример имеет пустые реквизиты и также не является приватной рабочей прошивкой.
-- Host benchmark: 395 LED, 600 кадров на сценарий, до 5+5 потоков и 40 искр; измеренный средний расчёт 13–50 мкс/кадр на компьютере. Это **не FPS ESP8266** и не измерение задержек Wi-Fi.
+- Portable C++11 tests: all interactions, random choice only among the allowed ones, repeated passes and explosions, several streams, clock overflow, directions, sub-pixel motion, 1D fallback; four spatial modes, five endings and holds of 0/5/10/30 s over several cycles.
+- Permuting the cable indices does not change the spatial spiral pattern. Missing/degenerate maps and contrast cycles are checked.
+- JSON parameters of both effects, ranges, ten presets, old schemas, interrupted flash write, shared journal buffer, bank transfer and conflicts, switching between all earlier complex effects and copying the preview.
+- Local HA Core 2026.11.2 with a controller emulator: catalogue, both effects, all modes/endings through preview, individual presets, backup/restore and playlists; standard attribute translations.
+- DOM test of the editor on jsdom: every parameter from the firmware JSON has a field; translations and hints in three languages; five endings, ranges, visibility, an empty set of random interactions is refused.
+- ESP8266 build with the stock timing and a synthetic full profile: RAM 58044/81920 bytes, Flash 423128/1044464 bytes. The profile holds random test data and is not meant for installation. The public example has empty credentials and is not a private working firmware either.
+- Host benchmark: 395 LEDs, 600 frames per scenario, up to 5+5 streams and 40 sparks; measured average computation 13–50 µs/frame on a computer. This is **not ESP8266 FPS** and not a measure of Wi‑Fi latency.
 
-## Проверка установленной версии 29.11.2026
+## Check of the installed version, 29 November 2026
 
-Приватная прошивка установлена OTA, SHA-256 и каждый блок подтверждены загрузчиком, версия 0.6.0 и прежние API/технический токены подтверждены после перезагрузки. Полное стирание Flash не выполнялось. Приватная сборка: RAM 58124 байта, Flash 423448 байт, размер образа 427600 байт.
+The private firmware was installed over the air; the bootloader confirmed the SHA-256 and every block; version 0.6.0 and the existing API/technical tokens were confirmed after the restart. The flash was not fully erased. Private build: RAM 58124 bytes, Flash 423448 bytes, image size 427600 bytes.
 
-До установки сохранены карта, настройки, расписание, библиотека и все банки пресетов; на HA отдельно сохранены прежняя интеграция и configuration.yaml. После перезагрузки карта, плейлисты, расписание, библиотека и банки прежних эффектов совпали с резервной копией. Спиральные пресеты перенесены с сохранением названий. Активный плейлист 1 сохранён; его текущая позиция после перезагрузки начинается с первого шага.
+Before installation the map, settings, schedule, library and all preset banks were saved; the previous integration and configuration.yaml were saved separately on HA. After the restart the map, playlists, schedule, library and the banks of the earlier effects matched the backup. Spiral presets were migrated with their names. Active playlist 1 was kept; after the restart its position starts from the first step.
 
-На ESP выполнены 15 коротких предпросмотров: все четыре взаимодействия змейки, четыре пространственных режима и пять завершений спирали с нулевой выдержкой. Для проверки нагрузки включались 5+5 потоков и 40 искр; общая яркость временно снижалась до 24/255, затем возвращена к исходным 163/255. Предпросмотры отменены, прежний плейлист продолжен. Проверены запись/чтение временного пресета в пустом слоте, его удаление и транзакция восстановления банка без изменения содержимого.
+On the ESP, 15 short previews ran: all four snake interactions, four spatial modes and five spiral endings with a hold of zero. For the load test 5+5 streams and 40 sparks were enabled; overall brightness was temporarily lowered to 24/255, then returned to the original 163/255. The previews were cancelled and the previous playlist resumed. Writing/reading a temporary preset in an empty slot, deleting it and a bank restore transaction without changing the contents were checked.
 
-Во время этих сценариев API отвечал за 94–234 мс, свободный heap составлял около 15 КБ. Для закрашиваемой/цельной спирали измерен интервал около 33 мс (примерно 30 FPS); в предельных встречных режимах — до 60 мс (примерно 17 FPS). Это реальное ограничение максимальной нагрузки на ESP8266. Зависаний или потери API в коротком прогоне не обнаружено.
+During these scenarios the API answered in 94–234 ms, with about 15 KB of free heap. For the fill/solid spiral a frame interval of about 33 ms (about 30 FPS) was measured; in the heaviest opposing modes up to 60 ms (about 17 FPS). This is a real limit of the maximum load on the ESP8266. No hangs or API loss were seen in the short run.
 
-В браузере подтверждено русское название «Змейка» непосредственно в списке «Управление → Эффект». При проверке исправлены подписи цветов/встречного потока змейки и возвращена отдельная подпись количества колец. Камера для оценки реального свечения не использовалась: ответы API и программные тесты не заменяют визуальную приёмку завершений и салюта.
+In the browser, the Russian name for Snake was confirmed directly in the Control → Effect list. During the check, the snake colour/opposing stream labels were fixed and the separate ring count label restored. No camera was used to judge the real light output: API answers and software tests do not replace visual acceptance of the endings and the firework.
 
-## Перед признанием полной физической готовности
+## Before declaring full physical readiness
 
-Установка и первичная проверка API выполнены. Осталось оценить все режимы и завершения глазами на 395 LED и выполнить длительный прогон с регистрацией минимального heap, задержек и стабильности. Внешний вид свечения не объявляется подтверждённым по одним ответам API.
+Installation and the first API check are done. What remains is judging all modes and endings by eye on the 395 LEDs, and a long run logging the minimum heap, latency and stability. The appearance of the light is not declared confirmed from API answers alone.
