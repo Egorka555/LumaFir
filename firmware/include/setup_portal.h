@@ -13,10 +13,13 @@ class SetupPortal {
 public:
     explicit SetupPortal(const char* password) : password_(password), ssid_{}, pass_{} {}
 
-    void begin(bool storageAvailable, uint32_t now) {
+    // firstSetup: the controller has no Wi-Fi network yet. The access point
+    // then opens after a few seconds and stays open until it is configured.
+    void begin(bool storageAvailable, uint32_t now, bool firstSetup = false) {
         const auto length = password_ ? strlen(password_) : 0;
         enabled_ = storageAvailable && (!password_ || (length >= 8 && length <= 63));
-        nextOpen_ = now + openDelayMs;
+        firstSetup_ = enabled_ && firstSetup;
+        nextOpen_ = now + (firstSetup_ ? firstSetupDelayMs : openDelayMs);
 #ifdef GT_SETUP_TRACE
         Serial.printf("setup enabled=%d storage=%d wifi=%d mode=%d\n",
                       enabled_, storageAvailable, WiFi.status(), WiFi.getMode());
@@ -25,6 +28,10 @@ public:
 
     bool enabled() const { return enabled_; }
     bool active() const { return active_; }
+    bool firstSetup() const { return firstSetup_; }
+    // A request from a phone joined to the setup access point.
+    bool servesClient(ESP8266WebServer& server) const { return fromPortal(server); }
+    bool nonceMatches(const String& value) const { return active_ && !nonce_.isEmpty() && value == nonce_; }
 
     bool redirectRequest(ESP8266WebServer& server) const {
         if (!fromPortal(server) || server.method() != HTTP_GET) return false;
@@ -96,6 +103,7 @@ public:
             if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid_) {
                 strlcpy(config.wifiSsid, ssid_, sizeof(config.wifiSsid));
                 strlcpy(config.wifiPassword, pass_, sizeof(config.wifiPassword));
+                firstSetup_ = false;
                 close(now);
                 return true;
             }
@@ -111,7 +119,7 @@ public:
         if (WiFi.status() == WL_CONNECTED && phase_ == Phase::Idle) {
             if (active_) close(now);
             nextOpen_ = now + openDelayMs;
-        } else if (active_ && due(now, closeAt_)) {
+        } else if (active_ && !firstSetup_ && due(now, closeAt_)) {
             close(now);
         } else if (!active_ && due(now, nextOpen_)) {
             active_ = WiFi.softAP("LumaFir Setup", password_, 1, 0, 2);
@@ -129,7 +137,7 @@ public:
 #endif
             nonce_ = String(ESP.random(), HEX) + String(ESP.random(), HEX);
             closeAt_ = now + 300000;
-            nextOpen_ = now + 600000;
+            nextOpen_ = now + (firstSetup_ ? firstSetupDelayMs : 600000);
         }
         return false;
     }
@@ -140,6 +148,7 @@ private:
 #else
     static constexpr uint32_t openDelayMs = 60000;
 #endif
+    static constexpr uint32_t firstSetupDelayMs = 3000;
     enum class Phase { Idle, Queued, Testing };
 
     static bool due(uint32_t now, uint32_t at) {
@@ -196,6 +205,7 @@ private:
 
     const char* password_;
     bool enabled_ = false;
+    bool firstSetup_ = false;
     bool active_ = false;
     bool dnsReady_ = false;
     bool scanning_ = false;

@@ -141,7 +141,7 @@
   "err.map_write_failed": "Valdikliui nepavyko įrašyti žemėlapio.",
   "setup.open": "Prijungti naują girliandą",
   "setup.title": "Nauja girlianda",
-  "setup.step1": "Įjunkite girliandą. Jei ji negali prisijungti prie Wi‑Fi, po minutės ji 5 minutėms atvers savo nustatymo tinklą.",
+  "setup.step1": "Įjunkite girliandą. Nauja girlianda per kelias sekundes atveria „LumaFir Setup“ ir laiko jį atvertą, kol bus nustatyta. Anksčiau nustatyta girlianda, praradusi Wi‑Fi, jį atveria po minutės 5 minutėms.",
   "setup.step2": "Paspauskite mygtuką žemiau: telefonas prisijungs prie „{ssid}“. Android paprašys leidimo, patvirtinkite.",
   "setup.step3": "Pasirinkite namų tinklą ir įveskite jo slaptažodį. Girlianda prie jo prisijungs, o programėlė ją ten suras.",
   "setup.apPassword": "Nustatymo tinklo slaptažodis",
@@ -170,5 +170,14 @@
   "setup.err.rejected": "Girlianda nepriėmė duomenų. Patikrinkite pavadinimą ir slaptažodį.",
   "setup.err.ssid": "Įveskite tinklo pavadinimą, iki 32 baitų.",
   "setup.err.password": "Wi‑Fi slaptažodis turi būti nuo 8 iki 63 simbolių.",
-  "setup.err.apPassword": "Nustatymo tinklo slaptažodis turi būti nuo 8 iki 63 simbolių arba tuščias."
+  "setup.err.apPassword": "Nustatymo tinklo slaptažodis turi būti nuo 8 iki 63 simbolių arba tuščias.",
+  "pair.title": "Susieti automatiškai",
+  "pair.help": "Veikia iškart po naujos girliandos nustatymo šia programėle, arba 5 minutes po to, kai 5 sekundes palaikote girliandos mygtuką, arba kai jau susietas telefonas skirtuke „Įrenginys“ paspaudžia „Atverti susiejimą“.",
+  "pair.button": "Susieti",
+  "pair.manual": "Arba įveskite raktus ranka (girliandoms, kurių raktai įrašyti local_config.h):",
+  "pair.closed": "Girlianda dabar nepriima susiejimo. 5 sekundes palaikykite jos mygtuką arba atverkite susiejimą iš susieto telefono ir bandykite dar kartą.",
+  "pair.open": "Atverti susiejimą 5 minutėms",
+  "pair.openHelp": "Home Assistant ar kitas telefonas galės gauti šios girliandos raktus jų nevedant.",
+  "pair.unsupported": "Susiejimui reikia 0.7.0 ar naujesnės programinės įrangos.",
+  "pair.opened": "Susiejimas atvertas {minutes} min. Dabar pridėkite girliandą Home Assistant arba kitame telefone."
 }

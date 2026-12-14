@@ -1,11 +1,12 @@
 // New garland setup through its temporary "LumaFir Setup" access point
-// (firmware/include/setup_portal.h). A controller that cannot reach Wi-Fi for
-// a minute opens the access point for 5 minutes; its portal at 192.168.4.1
+// (firmware/include/setup_portal.h). A new controller opens it within seconds;
+// one that lost its Wi-Fi opens it after a minute. Its portal at 192.168.4.1
 // lists nearby networks and takes the home network name and password with a
 // one-time nonce from the /setup page. After a successful connection the
 // controller saves the network and closes the access point.
 
 import { registerPlugin } from "@capacitor/core";
+import { pairedTokens, type PairedTokens } from "./api.ts";
 import { native, send } from "./transport.ts";
 
 export const setupSsid = "LumaFir Setup";
@@ -66,6 +67,16 @@ export async function portalNetworks(attempts = 8): Promise<string[]> {
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
   return [];
+}
+
+// First setup only: the controller hands its tokens to the phone on its own
+// access point. Firmware before 0.7.0, or a controller that is already set
+// up, answers 404/403 and the user pairs later on the home network.
+export async function portalPair(nonce: string): Promise<PairedTokens | null> {
+  const reply = await send({
+    host: portalHost, method: "GET", path: "/setup/pair?nonce=" + encodeURIComponent(nonce), timeoutMs: 6000,
+  });
+  return reply.status === 200 ? pairedTokens(reply.data) : null;
 }
 
 export function credentialsProblem(ssid: string, password: string): string {

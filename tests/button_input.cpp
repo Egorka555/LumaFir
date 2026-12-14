@@ -11,6 +11,7 @@ struct Pin {
     uint32_t now = 1000;
     int singles = 0;
     int doubles = 0;
+    int holds = 0;
 
     Pin() { button.begin(false, now); }
 
@@ -20,6 +21,7 @@ struct Pin {
             const auto event = button.tick(pressed, now);
             singles += event == ButtonEvent::Single;
             doubles += event == ButtonEvent::Double;
+            holds += event == ButtonEvent::Hold;
         }
     }
     void bounce(bool target) {
@@ -38,6 +40,26 @@ struct Pin {
 }  // namespace
 
 int main() {
+    {  // Holding 5 s reports Hold once and no click; a short hold reports nothing.
+        Pin pin;
+        pin.bounce(true);
+        pin.hold(true, ClickButton::holdMs - 100);
+        assert(pin.holds == 0);
+        pin.hold(true, 3000);
+        assert(pin.holds == 1);
+        pin.bounce(false);
+        pin.idle();
+        assert(pin.holds == 1 && pin.singles == 0 && pin.doubles == 0);
+        pin.click(1500);
+        pin.idle();
+        assert(pin.holds == 1 && pin.singles == 0);
+    }
+    {  // A button already pressed at start never reports Hold for that press.
+        Pin pin;
+        pin.button.begin(true, pin.now);
+        pin.hold(true, ClickButton::holdMs + 500);
+        assert(pin.holds == 0);
+    }
     {  // Bouncy single click: one event, only after the double-click window.
         Pin pin;
         pin.click();

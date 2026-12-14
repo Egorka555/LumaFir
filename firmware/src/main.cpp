@@ -13,28 +13,42 @@
 #include <new>
 #include "effect_presets.h"
 #include "flash_slots.h"
+#include "pairing.h"
 #include "ota_session.h"
 #include "playback_json.h"
 #include "settings_journal.h"
 #include "setup_portal.h"
 
-#if defined(GT_LOCAL_CONFIG_AVAILABLE)
+#if defined(GT_RELEASE_PROFILE)
+#include "release_config.h"
+#elif defined(GT_LOCAL_CONFIG_AVAILABLE)
 #include "local_config.h"
 #else
 #include "local_config.example.h"
 #endif
 
 namespace {
-constexpr char version[] = "0.6.2";
+constexpr char version[] = "0.7.0";
 constexpr char statePath[] = "/api/v1/state";
 constexpr char effectsPath[] = "/api/v1/effects";
 constexpr char capabilitiesPath[] = "/api/v1/capabilities";
-constexpr char token[] = GT_API_TOKEN;
-#ifdef GT_CALIBRATION_TOKEN
-constexpr char calibrationToken[] = GT_CALIBRATION_TOKEN;
-#else
-constexpr char calibrationToken[] = "";
+#ifndef GT_API_TOKEN
+#define GT_API_TOKEN ""
 #endif
+// Tokens built into a private local_config.h take precedence. Without them the
+// controller makes its own on first start and hands them out while paired.
+constexpr char builtInToken[] = GT_API_TOKEN;
+#ifdef GT_CALIBRATION_TOKEN
+constexpr char builtInCalibrationToken[] = GT_CALIBRATION_TOKEN;
+#else
+constexpr char builtInCalibrationToken[] = "";
+#endif
+static_assert(sizeof(builtInToken) <= gyvertwink::tokenCapacity + 1 &&
+              sizeof(builtInCalibrationToken) <= gyvertwink::tokenCapacity + 1,
+              "Tokens in local_config.h must be at most 64 characters");
+gyvertwink::AccessTokens access;
+const char* const token = access.api;
+const char* const calibrationToken = access.technical;
 #ifdef GT_FPS_BENCHMARK
 uint32_t frameIntervalMs = 33;
 #else
@@ -84,6 +98,7 @@ gyvertwink::FlashSlots flashV4(gyvertwink::settingsV4Address);
 gyvertwink::FlashSlots flashV5(gyvertwink::settingsV5Address);
 gyvertwink::FlashSlots flash(gyvertwink::settingsV6Address);
 gyvertwink::FlashSlots mapFlash(0x304000UL);
+gyvertwink::FlashSlots accessFlash(gyvertwink::pairingAddress);
 #else
 gyvertwink::FlashSlots legacyFlash(0);
 gyvertwink::FlashSlots flash044(0);
@@ -93,7 +108,11 @@ gyvertwink::FlashSlots flashV4(0);
 gyvertwink::FlashSlots flashV5(0);
 gyvertwink::FlashSlots flash(0);
 gyvertwink::FlashSlots mapFlash(0);
+gyvertwink::FlashSlots accessFlash(0);
 #endif
+gyvertwink::Journal<gyvertwink::AccessTokens, gyvertwink::FlashSlots> accessJournal(accessFlash);
+gyvertwink::PairingWindow pairing;
+bool builtInTokens = false;
 gyvertwink::Journal<Preferences, gyvertwink::FlashSlots, 6> journal(flash);
 static_assert(sizeof(gyvertwink::JournalRecord<Preferences>) <= 4096, "Settings record exceeds one Flash sector");
 using Geometry = gyvertwink::SpatialMap<GT_LED_COUNT>;
@@ -315,6 +334,7 @@ void buttonTick(uint32_t now) {
     switch (button.tick(buttonPressed(), now)) {
         case gyvertwink::ButtonEvent::Single: buttonNextEffect(now); break;
         case gyvertwink::ButtonEvent::Double: buttonTogglePower(now); break;
+        case gyvertwink::ButtonEvent::Hold: pairing.open(now, gyvertwink::pairingWindowMs); break;
         case gyvertwink::ButtonEvent::None: break;
     }
 }
@@ -357,7 +377,7 @@ void sendError(int status, const char* error) {
 }
 
 bool calibrationEnabled() {
-    return sizeof(calibrationToken) >= 33 && strcmp(calibrationToken, token) != 0;
+    return gyvertwink::validToken(calibrationToken) && strcmp(calibrationToken, token) != 0;
 }
 
 bool authorize(bool technical = false) {
@@ -365,7 +385,7 @@ bool authorize(bool technical = false) {
     constexpr char prefix[] = "Bearer ";
     constexpr size_t prefixLength = sizeof(prefix) - 1;
     const auto* expected = technical ? calibrationToken : token;
-    const size_t tokenLength = technical ? sizeof(calibrationToken) - 1 : sizeof(token) - 1;
+    const size_t tokenLength = strnlen(expected, gyvertwink::tokenCapacity + 1);
     if ((!technical || calibrationEnabled()) && tokenLength >= 32 &&
         value.length() == prefixLength + tokenLength &&
         value.startsWith(prefix)) {
@@ -986,6 +1006,60 @@ void exportSpatialMap() {
     sendJson(200,doc);
 }
 
+void loadAccessTokens() {
+    builtInTokens = gyvertwink::validToken(builtInToken);
+    if (builtInTokens) {
+        strlcpy(access.api, builtInToken, sizeof(access.api));
+        strlcpy(access.technical, builtInCalibrationToken, sizeof(access.technical));
+        return;
+    }
+    if (accessJournal.load(access) && gyvertwink::validTokens(access)) return;
+    access = gyvertwink::makeTokens([] { return ESP.random(); });
+    // Without the reserved sector the tokens last until the next restart only.
+    accessJournal.save(access);
+}
+
+void sendTokens() {
+    JsonDocument doc;
+    doc["device_id"] = deviceId;
+    doc["firmware_version"] = version;
+    doc["api_token"] = token;
+    if (calibrationEnabled()) doc["technical_token"] = calibrationToken;
+    server.sendHeader("Cache-Control", "no-store");
+    sendJson(200, doc);
+}
+
+void registerPairing() {
+    // First setup: the phone that joined the setup access point gets the tokens.
+    server.on("/setup/pair", HTTP_GET, [] {
+        if (!portal.servesClient(server)) return server.send(404);
+        if (!portal.firstSetup()) return sendError(403, "already_set_up");
+        if (!portal.nonceMatches(server.arg("nonce"))) return sendError(400, "invalid_nonce");
+        sendTokens();
+    });
+    // Home network: hand out the tokens while a pairing window is open.
+    server.on("/api/v1/pair", HTTP_POST, [] {
+        if (ota.active()) return sendError(409, "ota_active");
+        if (!pairing.isOpen(millis())) return sendError(403, "pairing_closed");
+        sendTokens();
+    });
+    // A paired client opens or closes the window for another one.
+    server.on("/api/v1/pairing", HTTP_POST, [] {
+        if (!authorizeWrite()) return;
+        JsonDocument input;
+        if (!readJson(input, 64, 1)) return;
+        const char* action = input["action"] | "";
+        const uint32_t now = millis();
+        if (!strcmp(action, "open")) pairing.open(now, gyvertwink::pairingWindowMs);
+        else if (!strcmp(action, "close")) pairing.close();
+        else return sendError(400, "invalid_pairing_action");
+        JsonDocument doc;
+        doc["open"] = pairing.isOpen(now);
+        doc["seconds"] = pairing.secondsLeft(now);
+        sendJson(200, doc);
+    });
+}
+
 void registerApi() {
     const char* headers[] = {"Authorization", "Content-Type", "X-GT-Device"};
     server.collectHeaders(headers, size_t{3});
@@ -1025,6 +1099,7 @@ void registerApi() {
     server.on("/api/v1/effects-library", HTTP_GET, [] { libraryCommand(false); });
     server.on("/api/v1/effects-library", HTTP_PUT, [] { libraryCommand(true); });
     portal.registerRoutes(server);
+    registerPairing();
     server.on(effectsPath, HTTP_GET, [] {
         if (!authorize()) return;
         JsonDocument doc;
@@ -1073,6 +1148,9 @@ void registerApi() {
         doc["calibration"] = calibrationEnabled();
         doc["ota"] = otaSupported();
         doc["output_limit"] = GT_LED_MAX_LEVEL;
+        doc["pairing"] = true;
+        doc["pairing_open"] = pairing.isOpen(millis());
+        doc["pairing_seconds"] = pairing.secondsLeft(millis());
         sendJson(200, doc);
     });
     server.onNotFound([] {
@@ -1148,7 +1226,7 @@ void setup() {
 #endif
     WiFi.persistent(false);
     WiFi.mode(WIFI_OFF);
-    if (sizeof(token) < 33) return;
+    loadAccessTokens();
 
     restoreSettings();
     if (!mapJournal.load(geometry) || !geometry.valid()) geometry = Geometry{};
@@ -1170,7 +1248,7 @@ void setup() {
         WiFi.begin(savedWifi ? config.wifiSsid : credentials.ssid,
                    savedWifi ? config.wifiPassword : credentials.password);
     }
-    portal.begin(journal.writable(), millis());
+    portal.begin(journal.writable(), millis(), !savedWifi && !haveWifi);
     configureClock();
     registerApi();
     server.begin();
@@ -1248,7 +1326,12 @@ void loop() {
 #ifdef GT_BUTTON_PIN
     buttonTick(now);
 #endif
-    if (portal.tick(config, credentials.ssid, credentials.password, now)) markChanged(now);
+    const bool firstSetup = portal.firstSetup();
+    if (portal.tick(config, credentials.ssid, credentials.password, now)) {
+        markChanged(now);
+        // Let Home Assistant pair right after the phone has set up a new garland.
+        if (firstSetup) pairing.open(now, gyvertwink::pairingAfterSetupMs);
+    }
     static uint32_t lastClockCheck = 0;
     if (config.schedule.enabled && now - lastClockCheck >= 1000) {
         lastClockCheck = now;

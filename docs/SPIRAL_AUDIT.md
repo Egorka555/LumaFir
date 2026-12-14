@@ -1,7 +1,7 @@
-# Замена прежней реализации спирали
+# Replacing the previous spiral implementation
 
-Актуальный отчёт по двум эффектам и проверкам: [«Змейка» и «3D-Спираль»](MOVING_EFFECTS.md).
+The current report on both effects and their checks: [Snake and 3D Spiral](MOVING_EFFECTS.md).
 
-В ветке `feature/snake-spiral-rebuild` прежний `spiral_3d.h` удалён. Новые алгоритмы находятся в `snake.h` и `spatial_spiral.h`. Сохранены только замороженные структуры старых настроек для чтения V4/V5 и переноса пресетов.
+On the `feature/snake-spiral-rebuild` branch the previous `spiral_3d.h` was removed. The new algorithms are in `snake.h` and `spatial_spiral.h`. Only the frozen structures of the old settings were kept, to read V4/V5 and migrate presets.
 
-Прежние измерения версии 0.5.14 не подтверждают корректность новой реализации. Прошивка 0.6.0 установлена с разрешения владельца; результаты проверки API на реальной ESP8266, сохранности данных и интерфейса приведены в актуальном отчёте. Визуальная приёмка и длительный прогон остаются открытыми.
+Earlier measurements of version 0.5.14 do not confirm that the new implementation is correct. Firmware 0.6.0 was installed with the owner's permission; the results of the API check on a real ESP8266, data safety and the interface are in the current report. Visual acceptance and a long run remain open.

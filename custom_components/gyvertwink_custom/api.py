@@ -21,6 +21,33 @@ class DeviceBusy(ApiError):
     """The device rejected a command during another operation."""
 
 
+class PairingClosed(ApiError):
+    """The device is not accepting pairing now."""
+
+
+async def pair(session: ClientSession, url: str) -> tuple[str, str]:
+    """Ask the controller for its tokens while its pairing window is open.
+
+    Firmware 0.7.0+ opens the window after first setup, after the button is
+    held for 5 s, or when a paired phone opens it. Returns (api, technical).
+    """
+    try:
+        async with session.post(
+            f"{url}/pair", timeout=ClientTimeout(total=5), allow_redirects=False
+        ) as response:
+            if response.status == 403:
+                raise PairingClosed("The controller is not accepting pairing now")
+            if response.status != 200:
+                raise ApiError(f"Device returned HTTP {response.status}")
+            payload = await response.json()
+    except (ClientError, TimeoutError, ValueError) as err:
+        raise ApiError("Device response unavailable or invalid") from err
+    if not isinstance(payload, dict) or not isinstance(payload.get("api_token"), str):
+        raise ApiError("Expected the controller tokens")
+    technical = payload.get("technical_token")
+    return payload["api_token"], technical if isinstance(technical, str) else ""
+
+
 @dataclass(frozen=True)
 class State:
     device_id: str

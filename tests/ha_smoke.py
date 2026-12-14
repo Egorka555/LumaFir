@@ -43,10 +43,16 @@ async def smoke(config_dir: str) -> None:
     transfers = {}
     transfer_ids = count(1)
     library = {"palettes": [None] * 4, "presets": [None] * 6, "favorites": []}
+    pairing_open = False
 
     async def api(request: web.Request) -> web.Response:
         nonlocal writes, configured_playlists, configured_schedule, calibration_index, library, preview_base
         endpoint = request.match_info["endpoint"]
+        if endpoint == "pair" and request.method == "POST":
+            if not pairing_open:
+                return web.json_response({"error": "pairing_closed"}, status=403)
+            return web.json_response({"device_id": state["device_id"], "api_token": token,
+                                      "technical_token": calibration_token})
         access = calibration_token if endpoint in ("calibration", "spatial-map") else token
         if request.headers.get("Authorization") != f"Bearer {access}":
             raise web.HTTPUnauthorized()
@@ -209,6 +215,16 @@ async def smoke(config_dir: str) -> None:
         await hass.async_block_till_done()
         entry = valid["result"]
         assert entry.title == "LumaFir"
+        # Pairing without typed tokens (firmware 0.7.0): refused while closed,
+        # and the paired tokens reach the same controller when open.
+        pair_form = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+        address = {"host": "127.0.0.1", "port": port}
+        closed = await hass.config_entries.flow.async_configure(pair_form["flow_id"], address)
+        assert closed["errors"] == {"base": "pairing_closed"}
+        pairing_open = True
+        paired = await hass.config_entries.flow.async_configure(pair_form["flow_id"], address)
+        assert paired["type"] == "abort" and paired["reason"] == "already_configured"
+        pairing_open = False
         entities = entity_registry.async_get(hass)
         actual = entities.async_get_entity_id("light", DOMAIN, state["device_id"])
         diagnostic = entities.async_get_entity_id("sensor", DOMAIN, state["device_id"] + "-last-confirmed")

@@ -1,5 +1,24 @@
 # Changelog
 
+## Release v0.7.0-beta.1
+
+- Ready firmware files for 50–500 LEDs in GRB and RGB order, the signed Android app and the Home Assistant integration as release downloads. New [install guide](docs/INSTALL.md) (flash from the browser, Wi‑Fi setup, phone, Home Assistant, checks) and [assembly guide](docs/hardware/README.md) with drawn 5 V and 12 V wiring diagrams. All documentation is in English, with a Russian README.
+
+## Firmware 0.7.0
+
+- Public release profile `esp8266_release` without Wi‑Fi or tokens inside. A new controller opens `LumaFir Setup` a few seconds after power-up and keeps it open until it is set up. On first start the controller makes its own random API and technical tokens and keeps them in flash at `0x336000`. Builds with tokens in `local_config.h` keep using those.
+- Pairing hands the tokens to the phone app or Home Assistant: through the setup portal during first setup (`GET /setup/pair` with the portal nonce), or over the home network with `POST /api/v1/pair` while the pairing window is open: 10 minutes after first setup, 5 minutes after holding the button 5 seconds, or after a paired client opens it with `POST /api/v1/pairing`.
+- The release profile has no output limit (`GT_LED_MAX_LEVEL 255`), as on the reference tree.
+- Covered by host tests; **not yet run on a real controller.**
+
+## Phone app 0.6.0
+
+- New garland setup pairs the app automatically. The connect screen has **Pair** for a garland with an open pairing window, and the Device tab has **Open pairing for 5 minutes** for Home Assistant or another phone.
+
+## Home Assistant integration 0.9.0
+
+- Leave the token fields empty to pair with a controller running firmware 0.7.0 or newer. A closed pairing window shows how to open it. Typed tokens work as before.
+
 ## Firmware 0.6.2
 
 - The temporary setup network is now called `LumaFir Setup` (was `GyverTwink Setup`). The example hostname is `lumafir`. The phone app 0.5.0 joins `LumaFir Setup`, so a controller needs firmware 0.6.2 for setup from the phone.

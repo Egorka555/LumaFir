@@ -2,10 +2,11 @@
 // join "LumaFir Setup", pick the home network and type its password,
 // send them, return to the home network and find the garland there.
 
+import { identify, type PairedTokens } from "./api.ts";
 import { localNetworks, scan } from "./discovery.ts";
 import { errorText, type Translate } from "./i18n.ts";
 import { subnetHosts } from "./net.ts";
-import { credentialsProblem, joinSetup, leaveSetup, portalNetworks, readNonce, sendCredentials, setupSsid } from "./setup.ts";
+import { credentialsProblem, joinSetup, leaveSetup, portalNetworks, portalPair, readNonce, sendCredentials, setupSsid } from "./setup.ts";
 import { $, escape, toast } from "./ui.ts";
 
 export interface SetupContext {
@@ -13,7 +14,8 @@ export interface SetupContext {
   root: HTMLElement;
   knownHosts(): string[];
   back(): void;
-  found(host: string): void; // continue with the token form
+  found(host: string): void; // continue with the pairing / token form
+  paired(host: string, tokens: PairedTokens): Promise<void>; // save and open the garland
 }
 
 export function openSetup(ctx: SetupContext) {
@@ -57,8 +59,9 @@ export function openSetup(ctx: SetupContext) {
         await joinSetup(password);
         if (cancelled) return;
         const nonce = await readNonce();
+        const tokens = await portalPair(nonce).catch(() => null);
         const networks = await portalNetworks();
-        if (!cancelled) choose(nonce, networks);
+        if (!cancelled) choose(nonce, networks, tokens);
       } catch (error) {
         if (!cancelled) fail(error);
       }
@@ -70,7 +73,7 @@ export function openSetup(ctx: SetupContext) {
       <p class="status" role="status">${escape(t("setup.joining", { ssid: setupSsid }))}</p></section>`);
   }
 
-  function choose(nonce: string, networks: string[]) {
+  function choose(nonce: string, networks: string[], tokens: PairedTokens | null) {
     frame(`
       <section class="card stack">
         <p class="status">${escape(t("setup.connected", { ssid: setupSsid }))}</p>
@@ -107,11 +110,11 @@ export function openSetup(ctx: SetupContext) {
         return fail(error);
       }
       await leaveSetup();
-      void waitForGarland(ssid);
+      void waitForGarland(ssid, tokens);
     };
   }
 
-  async function waitForGarland(ssid: string) {
+  async function waitForGarland(ssid: string, tokens: PairedTokens | null) {
     const show = (text: string) => frame(`<section class="card"><div class="loading" aria-busy="true"></div>
       <p class="status" role="status">${escape(text)}</p></section>`);
     show(t("setup.waiting", { ssid }));
@@ -124,6 +127,14 @@ export function openSetup(ctx: SetupContext) {
       const hosts = [...new Set(networks.flatMap(subnetHosts))];
       const found = (await scan(hosts, () => {}, () => {})).filter(host => !known.has(host));
       if (cancelled) return;
+      if (tokens) {
+        // The tokens came from the setup network: find the garland they belong to.
+        for (const host of found) {
+          const match = await identify(host, tokens.api_token).then(({ state }) => state.device_id === tokens.device_id).catch(() => false);
+          if (cancelled) return;
+          if (match) return ctx.paired(host, tokens);
+        }
+      }
       if (found.length === 1) return ctx.found(found[0]);
       if (found.length > 1) return pick(found);
       await new Promise(resolve => setTimeout(resolve, 8000));
