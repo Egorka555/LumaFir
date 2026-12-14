@@ -1,5 +1,5 @@
 import "./styles.css";
-import { ApiError, identify, LumaFirApi, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
+import { ApiError, identify, LumaFirApi, pairOverNetwork, type Capabilities, type CatalogItem, type EffectSettings, type Library, type LightState } from "./api.ts";
 import { renderAutomation, resetAutomation } from "./automation-view.ts";
 import { openSetup } from "./setup-view.ts";
 import { openCalibration } from "./calibration-view.ts";
@@ -186,6 +186,12 @@ function showConnect(host: string, existing?: SavedDevice) {
     <header class="top"><button class="ghost" id="back">‹ ${escape(t("connect.back"))}</button></header>
     <main class="page">
       <h2>${escape(t("connect.title", { host }))}</h2>
+      <section class="card stack">
+        <h3>${escape(t("pair.title"))}</h3>
+        <p class="muted small">${escape(t("pair.help"))}</p>
+        <button class="primary wide" id="pair">${escape(t("pair.button"))}</button>
+      </section>
+      <p class="muted small">${escape(t("pair.manual"))}</p>
       <form id="tokens" class="card stack" autocomplete="off">
         <label>${escape(t("connect.appToken"))}
           <input id="appToken" type="password" required minlength="32" spellcheck="false" autocapitalize="off"></label>
@@ -205,6 +211,22 @@ function showConnect(host: string, existing?: SavedDevice) {
     void readToken(existing.id, "app").then(value => { appToken.value = value; });
     void readToken(existing.id, "technical").then(value => { technical.value = value; });
   }
+  const pair = $(root, "#pair") as HTMLButtonElement;
+  pair.onclick = async () => {
+    pair.disabled = true;
+    pair.textContent = t("connect.checking");
+    try {
+      const tokens = await pairOverNetwork(host);
+      appToken.value = tokens.api_token;
+      technical.value = tokens.technical_token ?? "";
+      ($(root, "#tokens") as HTMLFormElement).requestSubmit();
+    } catch (error) {
+      toast(error instanceof ApiError && error.code === "pairing_closed" ? t("pair.closed") : errorText(error, t), "error");
+    } finally {
+      pair.disabled = false;
+      pair.textContent = t("pair.button");
+    }
+  };
   ($(root, "#showTokens") as HTMLInputElement).onchange = event => {
     const type = (event.target as HTMLInputElement).checked ? "text" : "password";
     appToken.type = technical.type = type;
@@ -629,6 +651,8 @@ function deviceTab() {
       <dl class="facts">${rows.map(([key, value]) => `<dt>${escape(t(key))}</dt><dd>${escape(value)}</dd>`).join("")}</dl>
     </section>
     <section class="card stack">
+      <button id="openPairing" ${caps?.pairing ? "" : "disabled"}>${escape(t("pair.open"))}</button>
+      <p class="muted small">${escape(t(caps?.pairing ? "pair.openHelp" : "pair.unsupported"))}</p>
       <button id="calibrate" class="primary" ${caps?.calibration ? "" : "disabled"}>${escape(t("calib.open"))}</button>
       <p class="muted small">${escape(t(!caps?.calibration ? "calib.unavailable" : app.api?.hasTechnicalToken ? "calib.openHelp" : "calib.needTechnical"))}</p>
     </section>
@@ -653,6 +677,15 @@ function bindDevice() {
   };
   bindLanguagePicker(renderRemote);
   $(root, "#tokens").onclick = () => showConnect(device.host, device);
+  $(root, "#openPairing").onclick = async () => {
+    if (!app.api) return;
+    try {
+      const result = await app.api.openPairing();
+      toast(app.t("pair.opened", { minutes: Math.max(1, Math.round(result.seconds / 60)) }));
+    } catch (error) {
+      toast(errorText(error, app.t), "error");
+    }
+  };
   $(root, "#calibrate").onclick = () => {
     if (!app.api) return;
     if (!app.api.hasTechnicalToken) return toast(app.t("calib.needTechnical"), "error");

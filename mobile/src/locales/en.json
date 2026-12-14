@@ -141,7 +141,7 @@
   "err.map_write_failed": "The controller could not write the map.",
   "setup.open": "Set up a new garland",
   "setup.title": "New garland",
-  "setup.step1": "Switch the garland on. If it cannot reach Wi‑Fi, after a minute it opens its setup network for 5 minutes.",
+  "setup.step1": "Switch the garland on. A new garland opens “LumaFir Setup” within seconds and keeps it open until it is set up. A garland that was set up before and lost its Wi‑Fi opens it after a minute, for 5 minutes.",
   "setup.step2": "Tap the button below: the phone joins “{ssid}”. Android asks for permission; confirm it.",
   "setup.step3": "Choose your home network and type its password. The garland joins it and the app finds it there.",
   "setup.apPassword": "Setup network password",
@@ -170,5 +170,14 @@
   "setup.err.rejected": "The garland refused the details. Check the name and password.",
   "setup.err.ssid": "Enter the network name, up to 32 bytes.",
   "setup.err.password": "The Wi‑Fi password must be 8 to 63 characters.",
-  "setup.err.apPassword": "The setup network password must be 8 to 63 characters or empty."
+  "setup.err.apPassword": "The setup network password must be 8 to 63 characters or empty.",
+  "pair.title": "Pair automatically",
+  "pair.help": "Works right after a new garland is set up from this app, or for 5 minutes after you hold the garland's button for 5 seconds, or after a phone that is already paired taps “Open pairing” on its Device tab.",
+  "pair.button": "Pair",
+  "pair.manual": "Or enter the tokens by hand (garlands built with tokens in local_config.h):",
+  "pair.closed": "The garland is not accepting pairing now. Hold its button for 5 seconds, or open pairing from a paired phone, then try again.",
+  "pair.open": "Open pairing for 5 minutes",
+  "pair.openHelp": "Lets Home Assistant or another phone get this garland's tokens without typing them.",
+  "pair.unsupported": "Pairing needs firmware 0.7.0 or newer.",
+  "pair.opened": "Pairing is open for {minutes} min. Add the garland in Home Assistant or on the other phone now."
 }

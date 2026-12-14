@@ -1,6 +1,6 @@
 // New garland setup through its temporary "LumaFir Setup" access point
-// (firmware/include/setup_portal.h). A controller that cannot reach Wi-Fi for
-// a minute opens the access point for 5 minutes; its portal at 192.168.4.1
+// (firmware/include/setup_portal.h). A new controller opens it within seconds;
+// one that lost its Wi-Fi opens it after a minute. Its portal at 192.168.4.1
 // lists nearby networks and takes the home network name and password with a
 // one-time nonce from the /setup page. After a successful connection the
 // controller saves the network and closes the access point.
